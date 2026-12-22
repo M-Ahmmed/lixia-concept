@@ -18,6 +18,7 @@ window.App = (() => {
     $('#hdrLogo').innerHTML = LOGO.lockup();
     $('#mmenuIcon').innerHTML = LOGO.icon();
     $('#menuBtn').innerHTML = I.menu;
+    $('#themeBtn').innerHTML = I.sun + I.moon;
     UI.icons();
     UI.counts();
     greet();
@@ -33,6 +34,7 @@ window.App = (() => {
     headerScroll();
     announce();
     UI.cursor();
+    UI.magnetic($('#hdr'));
     renderBag();
 
     Store.on('cart', () => { UI.counts(); renderBag(); });
@@ -57,34 +59,61 @@ window.App = (() => {
   function intro() {
     App.lenis?.stop();
     html.style.overflow = 'hidden';
-    const logo = $('#preLogo');
+    const pre = $('#pre'), logo = $('#preLogo');
     logo.innerHTML = LOGO.lockup('', {});
+    // white sheen masked to the exact logo shape
+    const mask = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(LOGO.lockup().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) + '")';
+    const sheen = document.createElement('div');
+    sheen.className = 'pre-sheen'; sheen.innerHTML = '<i></i>';
+    sheen.style.webkitMaskImage = sheen.style.maskImage = mask;
+    logo.appendChild(sheen);
     $('#preTag').innerHTML = [...'Trendy picks for you'].map((c) => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+    const panels = $$('#prePanels i');
     const q = (s) => logo.querySelector(s);
     const letters = ['.lg-L', '.lg-i1', '.lg-i2', '.lg-a'].map(q);
     const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
     tl.set([q('.lg-petals'), q('.lg-spark'), q('.lg-drop'), ...letters, q('.lg-x')], { opacity: 0 })
-      .fromTo(q('.lg-petals'), { opacity: 0, scale: 0.55, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: 1.3 }, 0.1)
-      .fromTo(q('.lg-spark'), { opacity: 0, scale: 0, rotate: -140 }, { opacity: 1, scale: 1, rotate: 0, duration: 1.1, ease: 'back.out(2.2)' }, 0.45)
-      .fromTo(q('.lg-drop'), { opacity: 0, y: -90 }, { opacity: 1, y: 0, duration: 0.9, ease: 'bounce.out' }, 0.7)
-      .fromTo(letters, { opacity: 0, y: 260 }, { opacity: 1, y: 0, duration: 1.2, stagger: 0.08 }, 0.5)
-      .fromTo(q('.lg-x'), { opacity: 1, clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.25, ease: 'power3.inOut' }, 0.75)
-      .to('#preTag span', { opacity: 1, duration: 0.6, stagger: 0.025, ease: 'power2.out' }, 1.1)
-      .fromTo('#preLine', { scaleX: 0 }, { scaleX: 1, duration: 2.1, ease: 'power2.inOut' }, 0);
+      .fromTo(panels, { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.85, ease: 'expo.inOut', stagger: 0.1 }, 0)
+      .fromTo(q('.lg-petals'), { opacity: 0, scale: 0.4, y: 80, rotate: -14 }, { opacity: 1, scale: 1, y: 0, rotate: 0, duration: 1.4 }, 0.95)
+      .fromTo(q('.lg-spark'), { opacity: 0, scale: 0, rotate: -260 }, { opacity: 1, scale: 1, rotate: 0, duration: 1.3, ease: 'back.out(2)' }, 1.2)
+      .fromTo(q('.lg-drop'), { opacity: 0, y: -120 }, { opacity: 1, y: 0, duration: 1, ease: 'bounce.out' }, 1.35)
+      .fromTo(letters, { opacity: 0, y: 300, rotate: 8 }, { opacity: 1, y: 0, rotate: 0, duration: 1.25, stagger: 0.075 }, 1.1)
+      .fromTo(q('.lg-x'), { opacity: 1, clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'power3.inOut' }, 1.35)
+      .to('#preTag span', { opacity: 1, duration: 0.6, stagger: 0.022, ease: 'power2.out' }, 1.75)
+      .to('#preSw i', { scale: 1, duration: 0.7, stagger: 0.06, ease: 'back.out(3)' }, 1.85)
+      .fromTo(sheen.firstChild, { xPercent: -110 }, { xPercent: 110, duration: 1.1, ease: 'power2.inOut' }, 2.2);
 
-    // fly to the header logo
+    // exit: panels peel away in reverse while the logo flies into the header
     tl.add(() => {
       const a = logo.getBoundingClientRect(), b = $('#hdrLogo').getBoundingClientRect();
       const s = b.width / a.width;
       gsap.timeline()
-        .to('#preTag, .pre-line', { opacity: 0, y: -10, duration: 0.4, ease: 'power2.in' }, 0)
-        .to(logo, { x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2), scale: s, duration: 1.15, ease: 'expo.inOut' }, 0.1)
-        .to('#pre', { backgroundColor: 'rgba(255,250,247,0)', duration: 0.7, ease: 'power2.inOut' }, 0.5)
-        .add(finishIntro, 0.6)
-        .add(() => { html.classList.remove('pre-on'); $('#pre').remove(); }, 1.25);
-    }, 2.35);
+        .to('#preTag, #preSw', { opacity: 0, y: -10, duration: 0.4, ease: 'power2.in' }, 0)
+        .to(logo, { x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2), scale: s, duration: 1.15, ease: 'expo.inOut' }, 0.05)
+        .set(pre, { backgroundColor: 'transparent' }, 0.1)
+        .to([...panels].reverse(), { scaleY: 0, transformOrigin: '50% 0%', duration: 0.95, ease: 'expo.inOut', stagger: 0.07 }, 0.12)
+        .add(finishIntro, 0.55)
+        .add(() => { html.classList.remove('pre-on'); pre.remove(); }, 1.25);
+    }, 3.05);
     try { sessionStorage.setItem('lx_intro', '1'); } catch {}
   }
+  /* light / dark — circular reveal from the toggle */
+  function toggleTheme(btnEl) {
+    const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    const apply = () => {
+      html.dataset.theme = next;
+      try { localStorage.setItem('lx_theme', next); } catch {}
+      const m = $('meta[name="theme-color"]'); if (m) m.content = next === 'dark' ? '#110B0E' : '#FBF5F0';
+    };
+    if (!document.startViewTransition || reduced) { apply(); return; }
+    const r = btnEl.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    html.classList.add('vt-theme');
+    const t = document.startViewTransition(apply);
+    t.ready.then(() => html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] }, { duration: 950, easing: 'cubic-bezier(.76,0,.24,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    t.finished.finally(() => html.classList.remove('vt-theme'));
+  }
+
   function finishIntro() {
     state.introDone = true;
     html.style.overflow = '';
@@ -108,9 +137,10 @@ window.App = (() => {
     if (r.path === state.path && r.path === '/shop') { applyFilter(r.q.get('c') || 'all'); return; }
     const run = () => render(r);
     if (document.startViewTransition && !reduced) {
+      html.classList.add('vt-page');
       const t = document.startViewTransition(run);
       t.ready.catch(() => {});
-      t.finished.finally(() => { ScrollTrigger?.refresh(); });
+      t.finished.finally(() => { html.classList.remove('vt-page'); ScrollTrigger?.refresh(); });
     } else {
       run();
       $('#app').classList.remove('no-vt-in'); void $('#app').offsetWidth; $('#app').classList.add('no-vt-in');
@@ -154,6 +184,7 @@ window.App = (() => {
     const init = { home: initHome, shop: () => initShop(r.q), p: () => initProduct(Store.byId(seg[1])), checkout: initCheckout, order: initOrder, account: initAccount };
     (init[page] || (() => {}))();
     initFooter();
+    UI.magnetic(app);
 
     if (state.introDone) reveal(app);
     if (r.q.get('s')) scrollToSection(r.q.get('s'), false);
@@ -172,12 +203,16 @@ window.App = (() => {
      Scroll reveals
      ===================================================== */
   function reveal(root) {
-    if (!hasGsap || reduced) { $$('[data-reveal],[data-img]', root).forEach((e) => { e.style.opacity = 1; e.style.transform = 'none'; e.style.clipPath = 'none'; }); $$('.wi', root).forEach((w) => (w.style.transform = 'none')); $$('[data-split]', root).forEach(UI.split); return; }
+    if (!hasGsap || reduced) { $$('[data-reveal],[data-img]', root).forEach((e) => { e.style.opacity = 1; e.style.transform = 'none'; e.style.clipPath = 'none'; }); $$('[data-split]', root).forEach(UI.split); $$('.wi, .ci', root).forEach((w) => (w.style.transform = 'none')); return; }
     ctx?.add(() => {
       $$('[data-split]', root).forEach((el) => {
         UI.split(el);
-        $$('.gold', el).forEach((g) => { if (g.querySelector('.wi')) { g.classList.remove('gold'); g.querySelectorAll('.wi').forEach((w) => w.classList.add('gold')); } });
-        gsap.fromTo($$('.wi', el), { yPercent: 110, y: 0 }, { yPercent: 0, y: 0, duration: 1.25, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+        const chars = el.dataset.split === 'chars';
+        const st = { trigger: el, start: 'top 90%', once: true };
+        if (chars) gsap.fromTo($$('.ci', el), { yPercent: 115, y: 0, rotate: 9 }, { yPercent: 0, y: 0, rotate: 0, duration: 1.15, ease: 'expo.out', stagger: 0.02, scrollTrigger: st });
+        else gsap.fromTo($$('.wi', el), { yPercent: 115, y: 0 }, { yPercent: 0, y: 0, duration: 1.25, ease: 'expo.out', stagger: 0.06, scrollTrigger: st });
+        const pill = el.querySelector('.pill-img');
+        if (pill) gsap.fromTo(pill, { scale: 0, rotate: -14 }, { scale: 1, rotate: 0, duration: 1.3, ease: 'back.out(1.7)', delay: 0.3, scrollTrigger: st });
       });
       ScrollTrigger.batch($$('[data-reveal]', root), {
         start: 'top 92%', once: true,
@@ -185,7 +220,7 @@ window.App = (() => {
       });
       $$('[data-img]', root).forEach((el) => {
         const im = el.querySelector('img');
-        gsap.fromTo(el, { clipPath: 'inset(100% 0% 0% 0% round 24px)' }, { clipPath: 'inset(0% 0% 0% 0% round 24px)', duration: 1.4, ease: 'expo.inOut', scrollTrigger: { trigger: el, start: 'top 88%', once: true }, onComplete: () => (el.style.clipPath = 'none') });
+        gsap.fromTo(el, { clipPath: 'inset(100% 0% 0% 0% round 16px)' }, { clipPath: 'inset(0% 0% 0% 0% round 16px)', duration: 1.4, ease: 'expo.inOut', scrollTrigger: { trigger: el, start: 'top 88%', once: true }, onComplete: () => (el.style.clipPath = 'none') });
         if (im) gsap.fromTo(im, { scale: 1.25 }, { scale: 1, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
       });
     });
@@ -224,12 +259,51 @@ window.App = (() => {
     initRituals();
     initSpot();
     initFlow();
+    initPill();
+    initMarquee();
     if (!hasGsap || reduced) return;
     ctx.add(() => {
-      gsap.to('.ring svg', { rotate: 50, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.to('.hero-float', { yPercent: -60, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.fromTo('.arch img', { yPercent: -8 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.night', start: 'top bottom', end: 'bottom top', scrub: true } });
+      gsap.to('.stage-mark', { rotate: 35, yPercent: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+      gsap.fromTo('.night-media img', { yPercent: -10 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.night', start: 'top bottom', end: 'bottom top', scrub: true } });
+      gsap.fromTo('.night-media', { rotate: -3 }, { rotate: 2, ease: 'none', scrollTrigger: { trigger: '.night', start: 'top bottom', end: 'bottom top', scrub: true } });
     });
+  }
+
+  /* hero: the little photo capsule inside the headline cycles products */
+  function initPill() {
+    const pill = $('#pillImg'); if (!pill || reduced) return;
+    const ims = $$('img', pill); let k = 0;
+    const t = setInterval(() => {
+      if (document.hidden || !state.introDone) return;
+      ims[k].classList.remove('on'); k = (k + 1) % ims.length; ims[k].classList.add('on');
+      if (hasGsap) gsap.fromTo(pill, { scale: 0.9 }, { scale: 1, duration: 0.9, ease: 'elastic.out(1, .55)' });
+    }, 2400);
+    later(() => clearInterval(t));
+  }
+
+  /* marquee bands — direction and speed follow the scroll */
+  function initMarquee() {
+    const rows = [['#mq1 .mq-track', -1, 2], ['#mq2 .mq-track', 1, 3]].map(([sel, dir, reps]) => ({ el: $(sel), dir, reps, x: 0, w: 0 })).filter((r) => r.el);
+    if (!rows.length || !hasGsap || reduced) return;
+    const measure = () => rows.forEach((r) => { r.w = r.el.scrollWidth / r.reps; });
+    measure();
+    const ro = new ResizeObserver(measure); rows.forEach((r) => ro.observe(r.el));
+    let vis = true, vel = 0, sign = 1;
+    const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }); io.observe($('.mq-wrap'));
+    const tick = (time, dt) => {
+      if (!vis) return;
+      const v = App.lenis ? App.lenis.velocity : 0;
+      vel += (v - vel) * 0.12;
+      if (vel < -0.4) sign = -1; else if (vel > 0.4) sign = 1;
+      const speed = (0.7 + Math.min(Math.abs(vel) * 0.35, 9)) * sign * Math.min(dt, 50) / 16.67;
+      rows.forEach((r) => {
+        r.x += r.dir * speed;
+        if (r.x <= -r.w) r.x += r.w; else if (r.x > 0) r.x -= r.w;
+        r.el.style.transform = `translate3d(${r.x.toFixed(2)}px,0,0)`;
+      });
+    };
+    gsap.ticker.add(tick);
+    later(() => { gsap.ticker.remove(tick); ro.disconnect(); io.disconnect(); });
   }
 
   /* hero card deck — auto-cycles, swipe/drag, click to open */
@@ -240,15 +314,19 @@ window.App = (() => {
     const N = cards.length;
     const pose = (k) => [
       { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 },
-      { xPercent: 9, y: 10, rotate: 5.5, scale: 0.93, opacity: 1 },
-      { xPercent: -10, y: 16, rotate: -6.5, scale: 0.86, opacity: 1 },
+      { xPercent: 11, y: 8, rotate: 6, scale: 0.92, opacity: 1 },
+      { xPercent: -12, y: 14, rotate: -7, scale: 0.85, opacity: 1 },
       { xPercent: 2, y: 24, rotate: 2, scale: 0.8, opacity: 0 },
     ][Math.min(k, 3)];
     const lay = (anim = true) => order.forEach((ci, k) => {
       const p = { x: 0, xPercent: 0, ...pose(k), zIndex: N - k };
       hasGsap && anim ? gsap.to(cards[ci], { ...p, duration: 0.95, ease: 'expo.out', overwrite: 'auto' }) : hasGsap ? gsap.set(cards[ci], p) : Object.assign(cards[ci].style, { zIndex: N - k, opacity: k > 2 ? 0 : 1 });
     });
-    const label = () => { $('#deckN').textContent = String(order[0] + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0'); };
+    const stage = $('#stage');
+    const label = () => {
+      $('#deckN').textContent = String(order[0] + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0');
+      stage?.style.setProperty('--sc', cards[order[0]].dataset.tint);
+    };
     lay(false); label();
 
     let busy = false;
@@ -338,7 +416,7 @@ window.App = (() => {
     pick?.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       $$('button', pick).forEach((x) => x.classList.toggle('on', x === b));
-      const map = { Mint: [0, '#E4F1EC', 'Mint'], Lilac: [1, '#E9E6F6', 'Lilac'], Rose: [2, '#F8E3E7', 'Rose · customer photo'] }[b.dataset.variant];
+      const map = { Mint: [0, '#BFE6D7', 'Mint'], Lilac: [1, '#D6CBF3', 'Lilac'], Rose: [2, '#F4C6DA', 'Rose · customer photo'] }[b.dataset.variant];
       if (map) { show(map[0], map[2]); spot.style.setProperty('--tint', map[1]); }
     });
   }
@@ -432,9 +510,9 @@ window.App = (() => {
     if (!instant) {
       cards.forEach((el) => { if (el.style.display !== 'none') { el.style.opacity = 1; } });
       const h = $('.page-head h1'), e = $('.page-head .eyebrow');
-      if (h) h.innerHTML = cat ? `<span class="w"><span class="wi gold it">${cat.name}</span></span>` : 'All <span class="w"><span class="wi gold it">picks</span></span>';
+      if (h) h.innerHTML = cat ? `<span class="w"><span class="wi accent">${cat.name}</span></span>` : '<span class="w"><span class="wi">All</span></span> <span class="w"><span class="wi accent">picks</span></span>';
       if (e) e.textContent = cat ? cat.blurb : 'Shop';
-      if (hasGsap) gsap.fromTo('.page-head h1 .wi', { yPercent: 110, y: 0 }, { yPercent: 0, y: 0, duration: 1, ease: 'expo.out' });
+      if (hasGsap) gsap.fromTo('.page-head h1 .wi', { yPercent: 115, y: 0 }, { yPercent: 0, y: 0, duration: 1, ease: 'expo.out' });
       history.replaceState(null, '', '#/shop' + (c === 'all' ? '' : '?c=' + c));
       state.path = '/shop';
     }
@@ -611,14 +689,13 @@ window.App = (() => {
     $$('#authSeg button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
     UI.slide($('#authSeg'), 'button', '.seg-bg');
     $('#fName').hidden = t !== 'up';
-    $('#authBtn .b-in > span').textContent = t === 'up' ? 'Create account' : 'Sign in';
+    $('#authBtn .b-t').textContent = t === 'up' ? 'Create account' : 'Sign in';
     $('#ap').autocomplete = t === 'up' ? 'new-password' : 'current-password';
     $('#authErr').classList.remove('on');
     const h = $('#authTitle');
-    h.innerHTML = t === 'up' ? 'Create your <span class="it gold">account</span>' : 'Welcome <span class="it gold">back</span>';
+    h.innerHTML = t === 'up' ? 'Create your <span class="accent">account</span>' : 'Welcome <span class="accent">back</span>';
     delete h.dataset.splitDone; UI.split(h);
-    $$('.gold', h).forEach((g) => { g.classList.remove('gold'); g.querySelectorAll('.wi').forEach((w) => w.classList.add('gold')); });
-    if (hasGsap) gsap.fromTo($$('.wi', h), { yPercent: 110, y: 0 }, { yPercent: 0, y: 0, duration: 1, ease: 'expo.out', stagger: 0.05 });
+    if (hasGsap) gsap.fromTo($$('.wi', h), { yPercent: 115, y: 0 }, { yPercent: 0, y: 0, duration: 1, ease: 'expo.out', stagger: 0.05 });
   }
 
   /* =====================================================
@@ -629,6 +706,7 @@ window.App = (() => {
     $('#bagFoot').innerHTML = V.bagFoot();
     UI.icons($('#bag'));
     UI.counts();
+    UI.magnetic($('#bag'));
   }
 
   /* =====================================================
@@ -651,7 +729,7 @@ window.App = (() => {
     Store.addToCart(id, variant, qty);
     UI.flyToBag(fromEl, p.images[0]);
     const v = variant || p.option?.values[0]?.name;
-    UI.toast(`<b style="font-weight:500">${UI.esc(p.short)}</b>${v ? ` · ${UI.esc(v)}` : ''} added`, { thumb: p.images[0], link: ['View bag', '#bag'] });
+    UI.toast(`<b style="font-weight:600">${UI.esc(p.short)}</b>${v ? ` · ${UI.esc(v)}` : ''} added`, { thumb: p.images[0], link: ['View bag', '#bag'] });
   }
 
   function bindGlobal() {
@@ -683,6 +761,7 @@ window.App = (() => {
         }
         case 'bag': UI.isOpen('bag') ? UI.close() : UI.open('bag'); break;
         case 'search': UI.open('search'); break;
+        case 'theme': toggleTheme(t); break;
         case 'close': case 'close-link': UI.close(); break;
         case 'qty': { const l = Store.cartLines().find((x) => x.key === t.dataset.key); if (l) Store.setQty(l.key, l.qty + +t.dataset.d); break; }
         case 'rm': {

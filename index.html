@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>LiXia — Trendy picks for you</title>
   <meta name="description" content="Thai wellness staples, Victoria's Secret body care and everyday favourites, picked by hand in Dhaka. Cash on delivery or bKash, delivered across Bangladesh." />
-  <meta name="theme-color" content="#FFFAF7" />
+  <meta name="theme-color" content="#FBF5F0" />
   <meta property="og:title" content="LiXia — Trendy picks for you" />
   <meta property="og:description" content="Little luxuries, picked for you. Cash on delivery across Bangladesh." />
   <meta property="og:image" content="https://m-ahmmed.github.io/lixia-concept/assets/og.jpg" />
@@ -13,9 +13,10 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="assets/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="assets/favicon.png" />
-  <link rel="preload" href="assets/fonts/boska-300.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="assets/fonts/boska-300i.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="assets/fonts/switzer-500.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/cabinet-grotesk-900.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/cabinet-grotesk-800.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/general-sans-500.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/general-sans-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/fonts.css" />
   <link rel="stylesheet" href="css/style.css" />
   <script>
@@ -25,6 +26,10 @@
       if (rm) d.classList.add('reduced');
       var seen = false; try { seen = sessionStorage.getItem('lx_intro') === '1'; } catch (e) {}
       d.classList.add(seen || rm ? 'pre-skip' : 'pre-on');
+      var t = null; try { t = localStorage.getItem('lx_theme'); } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      d.setAttribute('data-theme', t);
+      var m = document.querySelector('meta[name="theme-color"]'); if (m && t === 'dark') m.content = '#110B0E';
     })();
   </script>
 </head>
@@ -32,9 +37,10 @@
   <div class="grain" aria-hidden="true"></div>
 
   <div class="pre" id="pre" aria-hidden="true">
-    <div class="pre-logo" id="preLogo"></div>
+    <div class="pre-panels" id="prePanels"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pre-stage"><div class="pre-logo" id="preLogo"></div></div>
+    <div class="pre-swatches" id="preSw"><i style="background:#C38978"></i><i style="background:#D6CBF3"></i><i style="background:#BFE6D7"></i><i style="background:#F8CDB6"></i><i style="background:#F5DF96"></i></div>
     <div class="pre-tag" id="preTag"></div>
-    <div class="pre-line"><i id="preLine"></i></div>
   </div>
 
   <div class="announce" id="announce" aria-live="polite">
@@ -44,7 +50,7 @@
   </div>
 
   <header class="hdr" id="hdr">
-    <div class="wrap hdr-in">
+    <div class="hdr-in">
       <nav class="hdr-nav" aria-label="Primary">
         <a href="#/shop" data-nav="shop"><span class="roll"><span class="rw"><span class="rt">Shop</span></span></span></a>
         <a href="#/?s=rituals" data-nav="rituals"><span class="roll"><span class="rw"><span class="rt">Rituals</span></span></span></a>
@@ -55,7 +61,8 @@
       <a class="hdr-logo" href="#/" aria-label="LiXia home" id="hdrLogo"></a>
       <div class="hdr-actions">
         <span class="hdr-greet" id="greet"></span>
-        <button class="ibtn hide-m" data-act="search" aria-label="Search"></button>
+        <button class="ibtn theme-t" data-act="theme" aria-label="Switch light or dark mode" id="themeBtn"></button>
+        <button class="ibtn hide-m" data-act="search" aria-label="Search" data-icon="search"></button>
         <a class="ibtn" href="#/account" aria-label="Account" data-icon="user"></a>
         <a class="ibtn hide-m" href="#/wishlist" aria-label="Wishlist" data-icon="heart"><span class="count" data-count="wish"></span></a>
         <button class="ibtn" data-act="bag" aria-label="Open bag" data-icon="bag"><span class="count" data-count="bag"></span></button>
@@ -75,12 +82,12 @@
 
   <div class="mmenu" id="mmenu" aria-hidden="true">
     <ul class="mmenu-links">
-      <li><a href="#/shop"><span>Shop all</span><small>07</small></a></li>
-      <li><a href="#/shop?c=breathe"><span>Breathe</span><small>01</small></a></li>
-      <li><a href="#/shop?c=body"><span>Body</span><small>02</small></a></li>
-      <li><a href="#/shop?c=scent"><span>Scent</span><small>03</small></a></li>
-      <li><a href="#/shop?c=sleep"><span>Sleep</span><small>04</small></a></li>
-      <li><a href="#/?s=reviews"><span><em>Reviews</em></span><small>♡</small></a></li>
+      <li><a href="#/shop"><span>Shop all</span><i style="--c:#C38978"></i></a></li>
+      <li><a href="#/shop?c=breathe"><span>Breathe</span><i style="--c:#BFE6D7"></i></a></li>
+      <li><a href="#/shop?c=body"><span>Body</span><i style="--c:#F8CDB6"></i></a></li>
+      <li><a href="#/shop?c=scent"><span>Scent</span><i style="--c:#F4C6DA"></i></a></li>
+      <li><a href="#/shop?c=sleep"><span>Sleep</span><i style="--c:#D6CBF3"></i></a></li>
+      <li><a href="#/?s=reviews"><span>Reviews</span><i style="--c:#F5DF96"></i></a></li>
     </ul>
     <div class="mmenu-foot">
       <div>Mohammadpur, Dhaka<br /><a href="tel:+8801533912505">01533-912505</a></div>
@@ -112,7 +119,7 @@
   </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
-  <div class="cursor" id="cursor" aria-hidden="true"><div class="cursor-pill" id="cursorPill">View</div></div>
+  <div class="cur" id="cursor" aria-hidden="true"><div class="cur-ring" id="curRing"></div><div class="cur-dot"></div></div>
 
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>

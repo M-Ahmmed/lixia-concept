@@ -27,6 +27,11 @@ window.UI = (() => {
     star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3.6 2.5 5.4 5.9.6-4.4 4 1.2 5.8L12 16.5l-5.2 2.9L8 13.6l-4.4-4 5.9-.6L12 3.6Z"/></svg>',
     quote: '<svg viewBox="0 0 40 30" fill="currentColor"><path d="M0 30V17.4C0 7.6 5.3 1.8 15.2 0l1.6 3.6C11 5.4 8.5 8.6 8.4 13.2H16V30H0Zm23 0V17.4C23 7.6 28.3 1.8 38.2 0l1.6 3.6C34 5.4 31.5 8.6 31.4 13.2H39V30H23Z"/></svg>',
     eye: sv('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'),
+    sun: sv('<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/>', 'class="sun"'),
+    moon: sv('<path d="M19.6 14.6A8 8 0 0 1 9.4 4.4a8 8 0 1 0 10.2 10.2Z"/>', 'class="moon"'),
+    drag: sv('<path d="M8 7.5 3.5 12 8 16.5M16 7.5l4.5 4.5-4.5 4.5M3.5 12h17"/>', 'class="i-drag" stroke-width="1.6"'),
+    view: sv('<path d="M7 17 17 7M8.5 7H17v8.5"/>', 'class="i-view" stroke-width="1.7"'),
+    zoom: sv('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8.3v5.4M8.3 11h5.4"/>', 'class="i-zoom" stroke-width="1.6"'),
     msg: sv('<path d="M12 3.8c-4.7 0-8.3 3.4-8.3 7.8 0 2.4 1.1 4.5 2.9 5.9v3.1l2.9-1.6c.8.2 1.6.3 2.5.3 4.7 0 8.3-3.4 8.3-7.8S16.7 3.8 12 3.8Z"/><path d="m7.8 13.6 2.8-3 1.9 1.8 2.8-3"/>'),
   };
 
@@ -35,9 +40,10 @@ window.UI = (() => {
   const img = (name, alt = '', cls = '', sizes = '(max-width: 640px) 50vw, 25vw', eager = false) =>
     `<img class="${cls}" src="assets/img/${name}-sm.webp" srcset="assets/img/${name}-sm.webp 640w, assets/img/${name}.webp 1200w" sizes="${sizes}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />`;
 
-  /* Pill button with circle arrow (reference: button-02) */
-  const btn = (label, { href, cls = '', act = '', attrs = '', type = 'button' } = {}) => {
-    const inner = `<span class="b-in"><span>${label}</span><i class="spin"></i></span><span class="b-c" aria-hidden="true"><span>${I.arrow}</span></span>`;
+  /* Split button: rolling label + arrow block that swaps on hover, fill sweeps up */
+  const btn = (label, { href, cls = '', act = '', attrs = '', type = 'button', icon = 'arrow' } = {}) => {
+    const ic = I[icon] || I.arrow;
+    const inner = `<span class="b-in"><span class="b-l"><span class="b-t">${label}</span></span><i class="spin"></i></span><span class="b-ic" aria-hidden="true">${ic}${ic}</span>`;
     return href ? `<a class="btn ${cls}" href="${href}" ${attrs}>${inner}</a>` : `<button type="${type}" class="btn ${cls}" ${act ? `data-act="${act}"` : ''} ${attrs}>${inner}</button>`;
   };
   /* Rolling text link (reference: button-01), optional per-char stagger */
@@ -141,21 +147,41 @@ window.UI = (() => {
     else { bg.style.width = on.offsetWidth + 'px'; bg.style.transform = `translateX(${on.offsetLeft - 4}px)`; }
   }
 
-  /* ---------- custom cursor ---------- */
+  /* ---------- custom cursor: dot + ring, icons instead of words ---------- */
   function cursor() {
     if (!fine || !window.gsap) return;
-    const c = $('#cursor'), pill = $('#cursorPill');
-    const xTo = gsap.quickTo(c, 'x', { duration: 0.5, ease: 'power3' }), yTo = gsap.quickTo(c, 'y', { duration: 0.5, ease: 'power3' });
-    addEventListener('pointermove', (e) => { xTo(e.clientX); yTo(e.clientY); }, { passive: true });
+    const c = $('#cursor'), ring = $('#curRing'), dot = c.querySelector('.cur-dot');
+    ring.innerHTML = I.drag + I.view + I.zoom;
+    gsap.set([ring, dot], { x: -100, y: -100 });
+    const rx = gsap.quickTo(ring, 'x', { duration: 0.55, ease: 'power3' }), ry = gsap.quickTo(ring, 'y', { duration: 0.55, ease: 'power3' });
+    const dx = gsap.quickTo(dot, 'x', { duration: 0.12, ease: 'power2' }), dy = gsap.quickTo(dot, 'y', { duration: 0.12, ease: 'power2' });
+    addEventListener('pointermove', (e) => { rx(e.clientX); ry(e.clientY); dx(e.clientX); dy(e.clientY); }, { passive: true });
+    addEventListener('pointerdown', () => c.classList.add('down'));
+    addEventListener('pointerup', () => c.classList.remove('down'));
     document.addEventListener('pointerover', (e) => {
       const t = e.target.closest?.('[data-cursor]');
-      if (t) { pill.textContent = t.dataset.cursor; c.classList.add('on'); } else c.classList.remove('on');
+      const mode = t ? t.dataset.cursor : (e.target.closest?.('a, button, select, label, summary, [role="button"]') ? 'link' : '');
+      c.className = 'cur' + (mode ? ' ' + mode : '') + (c.classList.contains('down') ? ' down' : '');
+    });
+    document.addEventListener('pointerleave', () => { c.style.opacity = 0; });
+    document.addEventListener('pointerenter', () => { c.style.opacity = 1; });
+  }
+
+  /* magnetic pull for primary buttons (desktop only) */
+  function magnetic(root = document) {
+    if (!fine || reduced || !window.gsap) return;
+    $$('.btn, .qadd, .ritual .go, .rv-nav .ibtn', root).forEach((el) => {
+      if (el.dataset.mag) return; el.dataset.mag = 1;
+      const xt = gsap.quickTo(el, 'x', { duration: 0.6, ease: 'power3' }), yt = gsap.quickTo(el, 'y', { duration: 0.6, ease: 'power3' });
+      el.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); xt((e.clientX - r.left - r.width / 2) * 0.18); yt((e.clientY - r.top - r.height / 2) * 0.28); });
+      el.addEventListener('pointerleave', () => { xt(0); yt(0); });
     });
   }
 
-  /* split words for reveal */
+  /* split words (or chars) for reveal */
   function split(el) {
     if (el.dataset.splitDone) return;
+    const chars = el.dataset.split === 'chars';
     const walk = (node) => {
       [...node.childNodes].forEach((n) => {
         if (n.nodeType === 3) {
@@ -164,14 +190,18 @@ window.UI = (() => {
           parts.forEach((p) => {
             if (!p) return;
             if (/^\s+$/.test(p)) frag.appendChild(document.createTextNode(' '));
-            else { const w = document.createElement('span'); w.className = 'w'; w.innerHTML = `<span class="wi">${esc(p)}</span>`; frag.appendChild(w); }
+            else {
+              const w = document.createElement('span'); w.className = 'w';
+              w.innerHTML = chars ? [...p].map((ch) => `<span class="ci">${esc(ch)}</span>`).join('') : `<span class="wi">${esc(p)}</span>`;
+              frag.appendChild(w);
+            }
           });
           n.replaceWith(frag);
-        } else if (n.nodeType === 1 && !n.classList.contains('w')) walk(n);
+        } else if (n.nodeType === 1 && !n.classList.contains('w') && !n.hasAttribute('data-nosplit')) walk(n);
       });
     };
     walk(el); el.dataset.splitDone = 1;
   }
 
-  return { $, $$, esc, I, TK, money, img, btn, roll, icons, toast, counts, bump, flyToBag, burst, open, close, isOpen, modal, lightbox, slide, cursor, split, fine, reduced };
+  return { $, $$, esc, I, TK, money, img, btn, roll, icons, toast, counts, bump, flyToBag, burst, open, close, isOpen, modal, lightbox, slide, cursor, magnetic, split, fine, reduced };
 })();
