@@ -1,0 +1,414 @@
+/* LiXia — view templates. */
+window.V = (() => {
+  const { esc, I, money, img, btn, roll } = UI;
+  const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name || '';
+  const pad = (n) => String(n).padStart(2, '0');
+
+  /* ---------- product card ---------- */
+  function card(p, { eager = false } = {}) {
+    const w = Store.isWished(p.id);
+    const sw = p.option?.values.some((v) => v.hex) ? `<div class="swatches" aria-hidden="true">${p.option.values.map((v) => `<i style="background:${v.hex}" title="${esc(v.name)}"></i>`).join('')}</div>` : '';
+    const from = p.option?.values.some((v) => v.price) ? '<span class="small" style="margin-right:-4px">from</span>' : '';
+    return `<article class="pcard" data-id="${p.id}" data-reveal>
+      <div class="pcard-top"><span class="pcard-tag">[${catName(p.cat).toLowerCase()}]</span>
+        <button class="wish-btn ${w ? 'on' : ''}" data-act="wish" data-id="${p.id}" aria-label="Save ${esc(p.short)}" aria-pressed="${w}">${I.heart}</button></div>
+      <a class="pcard-media" href="#/p/${p.id}" data-cursor="View" aria-label="${esc(p.name)}">
+        ${p.tag ? `<span class="pcard-badge">${esc(p.tag)}</span>` : ''}${img(p.images[0], p.name, '', '(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw', eager)}
+      </a>
+      <div class="pcard-info">
+        <div><p class="pcard-brand">${esc(p.brand)}</p><h3 class="pcard-name"><a href="#/p/${p.id}">${esc(p.short)}</a></h3>${sw}</div>
+        <div class="pcard-price">${from}${money(p.price)}<button class="qadd" data-act="add" data-id="${p.id}" aria-label="Add ${esc(p.short)} to bag">${I.plus}</button></div>
+      </div>
+    </article>`;
+  }
+
+  /* ---------- HOME ---------- */
+  function home() {
+    const deck = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm', 'cerave-moisturising-lotion'].map(Store.byId);
+    const best = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm'].map(Store.byId);
+    const inh = Store.byId('tan-jai-inhaler');
+    const balm = Store.byId('green-seven-sleep-balm');
+    const flow = REVIEWS;
+    return `
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-copy">
+          <p class="eyebrow" data-reveal>${LOGO.spark()}Trendy picks for you</p>
+          <h1 class="display" data-split>Little luxuries, <span class="l2"><span class="it gold">picked</span> for you.</span></h1>
+          <p class="lead" data-reveal>Thai wellness staples, Victoria’s Secret body care and everyday favourites, checked by hand in Dhaka and delivered across Bangladesh.</p>
+          <div class="hero-ctas" data-reveal>${btn('Shop the edit', { href: '#/shop' })}${roll('Read real reviews', { href: '#/?s=reviews', cls: 'under' })}</div>
+          <ul class="hero-meta" data-reveal><li>Cash on delivery</li><li>bKash accepted</li><li>Nationwide delivery</li></ul>
+        </div>
+        <div class="deck-wrap">
+          <div class="ring" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><linearGradient id="ringg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C38978" stop-opacity=".55"/><stop offset=".5" stop-color="#E9C4B6" stop-opacity=".25"/><stop offset="1" stop-color="#9C6556" stop-opacity=".6"/></linearGradient></defs>
+            <circle cx="100" cy="100" r="96" fill="none" stroke="url(#ringg)" stroke-width=".35" stroke-dasharray="470 133"/><circle cx="100" cy="100" r="93.5" fill="none" stroke="url(#ringg)" stroke-width=".2" stroke-dasharray="120 467" stroke-dashoffset="-260"/></svg></div>
+          <div class="hero-float" aria-hidden="true">${LOGO.badge()}</div>
+          <div class="deck" id="deck" data-cursor="Drag">
+            ${deck.map((p, i) => `<div class="dcard" data-i="${i}" data-id="${p.id}">${img(p.images[0], p.name, '', '(max-width: 900px) 76vw, 420px', i < 2)}
+              <div class="dcard-cap"><div><h3>${esc(p.short)}</h3><p>${esc(p.brand)}</p></div>${money(p.price)}<button class="qadd" data-act="add" data-id="${p.id}" aria-label="Add ${esc(p.short)} to bag">${I.plus}</button></div></div>`).join('')}
+          </div>
+          <div class="deck-ui"><button data-act="deck-prev" aria-label="Previous">${I.arrowL}</button><span class="num" id="deckN">01 / ${pad(deck.length)}</span><span class="bar"><i id="deckBar"></i></span><button data-act="deck-next" aria-label="Next">${I.arrow}</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="rituals" style="padding-top:clamp(56px,7vw,110px)">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="eyebrow" data-reveal>The edit</p><h2 class="h2" data-split>Shop by <span class="it gold">ritual</span></h2></div>
+          <p class="lead" data-reveal style="max-width:30ch">Four small routines, each with a handful of things we genuinely rate.</p></div>
+        <div class="rituals" id="rituals-list">
+          ${CATEGORIES.map((c, i) => {
+            const n = PRODUCTS.filter((p) => p.cat === c.id).length;
+            return `<a class="ritual" href="#/shop?c=${c.id}" data-kimg="${c.img}" data-reveal>
+              <span class="thumb">${img(c.img, '', '', '64px')}</span><span class="n">${pad(i + 1)}</span>
+              <h3>${i % 2 ? `<em>${c.name}</em>` : c.name}</h3><p>${c.blurb}<br><span class="small">${n} ${n > 1 ? 'picks' : 'pick'}</span></p>
+              <span class="go">${I.arrow}</span></a>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="ritual-float" id="rfloat" aria-hidden="true">${CATEGORIES.map((c) => `<img src="assets/img/${c.img}-sm.webp" data-k="${c.img}" alt="">`).join('')}</div>
+    </section>
+
+    <section class="sec" style="padding-top:0">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="eyebrow" data-reveal>Most loved</p><h2 class="h2" data-split>On every <span class="it gold">wishlist</span></h2></div>
+          ${roll('View all picks', { href: '#/shop', arrow: true, cls: 'under', attrs: 'data-reveal' })}</div>
+        <div class="grid">${best.map((p) => card(p)).join('')}</div>
+      </div>
+    </section>
+
+    <section class="spot" id="spot">
+      <div class="wrap">
+        <div class="spot-grid">
+          <div class="spot-media" id="spotMedia">
+            ${img('inhaler-trio', 'Tan Jai inhalers in mint, lilac and rose', 'on', '(max-width:900px) 100vw, 50vw')}
+            ${img('inhaler-lilac', 'Lilac Tan Jai inhaler', '', '(max-width:900px) 100vw, 50vw')}
+            ${img('review-inhaler-pink', 'A customer holding the rose inhaler', '', '(max-width:900px) 100vw, 50vw')}
+            <span class="spot-cap" id="spotCap">The trio</span>
+          </div>
+          <div>
+            <div class="spot-head"><p class="eyebrow" data-reveal>The one everyone asks about</p><h2 class="h2" data-split>Tan Jai <span class="it gold">Inhaler</span></h2></div>
+            <div class="chapter" data-tint="#E4F1EC" data-k="0" data-cap="The trio">
+              <span class="n">01</span><h3 data-split>One breath, <em>clear.</em></h3>
+              <p data-reveal>Eucalyptus from Thailand. One slow breath and a stuffy nose lets go. Customers keep telling us it works on the first try.</p>
+            </div>
+            <div class="chapter" data-tint="#E9E6F6" data-k="1" data-cap="Lilac">
+              <span class="n">02</span><h3 data-split>Made for <em>pockets.</em></h3>
+              <p data-reveal>Twin nozzles, a snap-on cap, and small enough for the tiniest bag. Used daily, one lasts around two to three months.</p>
+            </div>
+            <div class="chapter" data-tint="#F8E3E7" data-k="2" data-cap="Rose · customer photo">
+              <span class="n">03</span><h3 data-split>Pick your <em>colour.</em></h3>
+              <div class="colorpick" data-reveal id="spotPick">${inh.option.values.map((v, i) => `<button class="${i === 0 ? 'on' : ''}" data-variant="${v.name}"><i style="background:${v.hex}"></i>${v.name}</button>`).join('')}</div>
+              <div data-reveal style="display:flex;align-items:center;gap:22px;margin-top:10px;flex-wrap:wrap">${btn(`Add to bag — ${UI.TK}${inh.price}`, { act: 'add-spot', attrs: `data-id="${inh.id}"` })}${roll('Details', { href: `#/p/${inh.id}`, cls: 'under' })}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reviews" id="reviews">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="eyebrow" data-reveal>Kind words</p><h2 class="h2" data-split>From our <span class="it gold">people</span></h2></div>
+          ${roll('Write a review', { act: 'review-any', cls: 'under', arrow: true, attrs: 'data-reveal' })}</div>
+        <div class="rv-stage">
+          <div class="flow" id="flow">${flow.map((r, i) => r.img ? `<figure class="flow-card" data-i="${i}">${img(r.img, 'Customer photo', '', '340px')}<figcaption>${r.photoOnly ? esc(r.caption) : esc(r.variant ? r.variant + ' inhaler' : 'Customer photo')}</figcaption></figure>` : `<figure class="flow-card txt" data-i="${i}">${LOGO.badge()}<figcaption>${esc(r.via)}</figcaption></figure>`).join('')}</div>
+          <div class="rv-quote">
+            <div class="gold mark" style="color:var(--rose)">${I.quote}</div>
+            <div class="rv-swap" id="rvSwap"></div>
+            <div class="rv-nav"><button class="ibtn" data-act="rv-prev" aria-label="Previous review">${I.arrowL}</button><span class="ct num" id="rvCt"></span><button class="ibtn" data-act="rv-next" aria-label="Next review">${I.arrow}</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec night" id="night">
+      <div class="stars-sky" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => LOGO.spark('').replace('class="logo-spark ', `style="left:${[8, 22, 41, 63, 88, 12, 52, 79, 94][i]}%;top:${[14, 72, 8, 90, 18, 40, 60, 46, 80][i]}%;animation-delay:${(i * 0.7) % 5}s;width:${[10, 14, 8, 12, 16, 9, 11, 13, 8][i]}px" class="logo-spark `)).join('')}</div>
+      <div class="wrap night-grid">
+        <div class="arch" data-img>${img(balm.images[0], balm.name, '', '(max-width:900px) 90vw, 520px')}</div>
+        <div>
+          <p class="eyebrow" data-reveal>${LOGO.spark()}After dark</p>
+          <h2 class="h1" data-split>For <span class="it gold">slower</span> nights.</h2>
+          <p data-reveal>${esc(balm.desc)}</p>
+          <div class="night-buy" data-reveal>${money(balm.price)}${btn('Add to bag', { cls: 'ivory', act: 'add', attrs: `data-id="${balm.id}"` })}${roll('See the balm', { href: `#/p/${balm.id}` })}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="how">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="eyebrow" data-reveal>How to order</p><h2 class="h2" data-split>Ordering, <span class="it gold">simply.</span></h2></div>
+          <p class="lead" data-reveal style="max-width:32ch">No account needed. Check out as a guest, or sign up with your email to keep track of every order.</p></div>
+        <div class="steps">
+          <div class="step" data-reveal><span class="n">01</span><h3>Pick your favourites</h3><p>Add to your bag from any page, choose a colour or scent, and check out in under a minute.</p></div>
+          <div class="step" data-reveal><span class="n">02</span><h3>Pay your way</h3><p>Pay cash when it arrives, or pay now with bKash Send Money and add your TrxID.</p>
+            <div class="tags"><span class="tagp">Cash on delivery</span><span class="tagp"><i></i>bKash</span></div></div>
+          <div class="step" data-reveal><span class="n">03</span><h3>At your door</h3><p>We call to confirm, pack it with care, and send it your way.</p>
+            <div class="tags"><span class="tagp">Inside Dhaka ${UI.TK}${STORE.delivery.inside.fee}</span><span class="tagp">Outside Dhaka ${UI.TK}${STORE.delivery.outside.fee}</span></div></div>
+        </div>
+        <div class="order-alt" data-reveal><p>Prefer to order in chat? <span class="it gold">We’re on Messenger.</span></p>${btn('Message LiXia', { href: STORE.messenger, attrs: 'target="_blank" rel="noopener"' })}</div>
+      </div>
+    </section>`;
+  }
+
+  /* ---------- SHOP ---------- */
+  function shop(q) {
+    const c = q.get('c') || 'all';
+    const cat = CATEGORIES.find((x) => x.id === c);
+    return `<section class="page-head"><div class="wrap">
+        <p class="eyebrow" data-reveal>${cat ? esc(cat.blurb) : 'Shop'}</p>
+        <h1 class="h1" data-split>${cat ? `<span class="it gold">${cat.name}</span>` : 'All <span class="it gold">picks</span>'}</h1>
+      </div></section>
+      <section class="wrap">
+        <div class="shop-bar" data-reveal>
+          <div class="chips" id="chips"><span class="chip-bg"></span>
+            ${[{ id: 'all', name: 'All' }, ...CATEGORIES].map((x) => `<button class="chip ${x.id === c ? 'on' : ''}" data-act="filter" data-c="${x.id}">${x.name}<sup>${x.id === 'all' ? PRODUCTS.length : PRODUCTS.filter((p) => p.cat === x.id).length}</sup></button>`).join('')}
+          </div>
+          <label class="sort"><span class="sr">Sort</span><select id="sort"><option value="feat">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select>${I.down}</label>
+        </div>
+        <div class="grid shop-grid" id="shopGrid">${PRODUCTS.map((p, i) => card(p, { eager: i < 4 })).join('')}</div>
+      </section>`;
+  }
+
+  /* ---------- PRODUCT ---------- */
+  function product(p) {
+    const gallery = [...p.images.map((s) => ({ s, cust: false })), ...(p.customerImages || []).map((s) => ({ s, cust: true }))];
+    const opt = p.option;
+    const reviews = REVIEWS.filter((r) => r.product === p.id && !r.photoOnly);
+    const mine = Store.userReviews(p.id);
+    const related = PRODUCTS.filter((x) => x.id !== p.id).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat)).slice(0, 4);
+    const w = Store.isWished(p.id);
+    return `<div class="wrap">
+      <nav class="crumbs" data-reveal><a href="#/shop">Shop</a><span>/</span><a href="#/shop?c=${p.cat}">${catName(p.cat)}</a><span>/</span><span>${esc(p.short)}</span></nav>
+      <section class="pdp">
+        <div class="gal">
+          <div class="gal-thumbs">${gallery.map((g, i) => `<button class="${i === 0 ? 'on' : ''}" data-act="gal" data-i="${i}" aria-label="Image ${i + 1}">${img(g.s, '', '', '76px')}${g.cust ? '<span class="cust">CUSTOMER</span>' : ''}</button>`).join('')}</div>
+          <div class="gal-main" id="galMain" data-cursor="Zoom" data-img>${gallery.map((g, i) => `<img src="assets/img/${g.s}.webp" alt="${esc(p.name)}${g.cust ? ' — customer photo' : ''}" data-i="${i}" data-src="${g.s}" data-cust="${g.cust ? 1 : ''}" ${i ? 'class="leave" loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}
+            <span class="cust-tag" id="custTag" hidden>From a customer</span></div>
+          <div class="gal-dots" id="galDots">${gallery.length > 1 ? gallery.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('') : ''}</div>
+        </div>
+        <div class="info">
+          <p class="brand" data-reveal>${esc(p.brand)}${p.tag ? `<span class="pill">${esc(p.tag)}</span>` : ''}</p>
+          <h1 data-split>${esc(p.name)}</h1>
+          <div data-reveal id="pdpPrice">${money(Store.priceOf(p, opt?.values[0].name))}</div>
+          <p class="desc" data-reveal>${esc(p.desc)}</p>
+          ${opt ? `<div data-reveal><div class="opt-label">${esc(opt.label)} <span id="optName">${esc(opt.values[0].name)}</span></div>
+            <div class="opts" id="opts">${opt.values.map((v, i) => `<button class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-v="${esc(v.name)}">${v.hex ? `<i style="background:${v.hex}"></i>` : ''}${esc(v.name)}${v.price ? ` <small>· ৳${v.price.toLocaleString('en-IN')}</small>` : ''}</button>`).join('')}</div></div>` : ''}
+          <div data-reveal>
+            <div class="opt-label">Quantity</div>
+            <div class="buy-row"><div class="qty lg" id="pq"><button data-act="pq" data-d="-1" aria-label="Less">${I.minus}</button><span id="pqn">1</span><button data-act="pq" data-d="1" aria-label="More">${I.plus}</button></div>
+              ${btn('Add to bag', { act: 'add-pdp', attrs: `data-id="${p.id}"`, cls: 'full' })}
+              <button class="wish-btn ${w ? 'on' : ''}" data-act="wish" data-id="${p.id}" aria-label="Save" aria-pressed="${w}">${I.heart}</button></div>
+            <div class="buy-now">${roll('Buy it now', { act: 'buy-now', attrs: `data-id="${p.id}"`, cls: 'under' })}</div>
+          </div>
+          <div class="assure" data-reveal><div><b>Cash on delivery</b>Pay when it reaches you</div><div><b>bKash</b>Send Money + TrxID at checkout</div></div>
+          <div class="acc" data-reveal>
+            <details open><summary>Details<i></i></summary><div class="acc-body"><ul>${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div></details>
+            <details><summary>How to use<i></i></summary><div class="acc-body">${esc(p.howTo)}</div></details>
+            <details><summary>Delivery & payment<i></i></summary><div class="acc-body">Inside Dhaka ${UI.TK}${STORE.delivery.inside.fee} · Outside Dhaka ${UI.TK}${STORE.delivery.outside.fee}. We call to confirm every order before it ships. Pay in cash on delivery, or in advance with bKash.</div></details>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="prv"><div class="wrap prv-grid">
+      <div>
+        <p class="eyebrow" data-reveal>Reviews</p>
+        <h2 class="h2" data-split style="margin:18px 0 26px">${reviews.length + mine.length ? `Loved, <span class="it gold">honestly.</span>` : `Be the <span class="it gold">first.</span>`}</h2>
+        <form class="rform" id="rform" data-reveal novalidate>
+          <h3>Write a review</h3><p class="small">${Store.user() ? 'Posting as ' + esc(Store.user().name) : 'No account needed.'}</p>
+          <div class="rate" id="rate">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">${I.star}</button>`).join('')}</div>
+          <div class="field"><input id="rn" placeholder=" " value="${esc(Store.user()?.name || '')}" autocomplete="name"><label for="rn">Your name</label><p class="msg">Please add your name.</p></div>
+          <div class="field"><textarea id="rt" placeholder=" "></textarea><label for="rt">What did you think?</label><p class="msg">A few words, please.</p></div>
+          ${btn('Post review', { type: 'submit', cls: 'full' })}
+        </form>
+      </div>
+      <div class="prv-list" id="prvList">${reviewCards(reviews, mine)}</div>
+    </div></section>
+    <section class="sec" style="padding-top:0"><div class="wrap">
+      <div class="sec-head"><h2 class="h2" data-split>You may <span class="it gold">also</span> like</h2></div>
+      <div class="grid">${related.map((x) => card(x)).join('')}</div>
+    </div></section>
+    <div class="buybar" id="buybar"><div class="t"><b>${esc(p.short)}</b><span id="bbPrice">${money(Store.priceOf(p, opt?.values[0].name))}</span></div>${btn('Add to bag', { act: 'add-pdp', attrs: `data-id="${p.id}"` })}</div>`;
+  }
+
+  function reviewCards(real, mine) {
+    const stars = (n) => `<span class="stars">${Array.from({ length: n }, () => I.star).join('')}</span>`;
+    const a = mine.map((r) => `<article class="rcard noimg"><div><p class="q ${/[\u0980-\u09FF]/.test(r.text) ? '' : 'en-q'}">${esc(r.text)}</p><p class="who">${stars(r.rating)}<b>${esc(r.name)}</b>· just now on LiXia</p></div></article>`);
+    const b = real.map((r) => `<article class="rcard ${r.img ? '' : 'noimg'}" data-reveal>${r.img ? `<img src="assets/img/${r.img}-sm.webp" alt="Customer photo" data-act="zoom" data-src="${r.img}" loading="lazy">` : ''}
+      <div><p class="q ${r.lang === 'bn' ? 'bn' : 'en-q'}" ${r.lang === 'bn' ? 'lang="bn"' : ''}>${esc(r.quote)}</p>${r.en ? `<p class="t">“${esc(r.en)}”</p>` : ''}<p class="who"><b>${esc(r.name)}</b>· ${esc(r.via)}${r.variant ? ' · ' + esc(r.variant) : ''}</p></div></article>`);
+    const all = [...a, ...b];
+    return all.length ? all.join('') : `<div class="empty" style="padding:30px 0">${LOGO.icon()}<h3>No reviews yet.</h3><p>Tried it? Your words help the next person choose.</p></div>`;
+  }
+
+  /* ---------- BAG ---------- */
+  function bagBody() {
+    const lines = Store.cartLines();
+    if (!lines.length) return `<div class="empty">${LOGO.icon()}<h3>Your bag is waiting.</h3><p>Little luxuries are just a tap away.</p>${btn('Start shopping', { href: '#/shop', cls: 'sm', attrs: 'data-act="close-link"' })}</div>`;
+    return lines.map((l) => `<div class="line-item" data-key="${esc(l.key)}">
+      <a class="thumb" href="#/p/${l.id}">${img(l.p.images[0], l.p.name, '', '84px')}</a>
+      <div><h4>${esc(l.p.short)}</h4><p class="var">${esc(l.variant || l.p.brand)}</p>
+        <div class="qty"><button data-act="qty" data-key="${esc(l.key)}" data-d="-1" aria-label="Less">${I.minus}</button><span>${l.qty}</span><button data-act="qty" data-key="${esc(l.key)}" data-d="1" aria-label="More">${I.plus}</button></div></div>
+      <div>${money(l.total)}<button class="rm" data-act="rm" data-key="${esc(l.key)}">Remove</button></div></div>`).join('');
+  }
+  function bagFoot() {
+    if (!Store.cartCount()) return '';
+    return `<div class="row"><span>Subtotal</span>${money(Store.subtotal())}</div><p class="small">Delivery from ${UI.TK}${STORE.delivery.inside.fee}, calculated at checkout.</p>
+      ${btn('Checkout', { href: '#/checkout', cls: 'full' })}<div class="alt">${roll('or order on Messenger', { href: STORE.messenger, attrs: 'target="_blank" rel="noopener"' })}</div>`;
+  }
+
+  /* ---------- CHECKOUT ---------- */
+  function checkout() {
+    const lines = Store.cartLines();
+    if (!lines.length) return `<div class="wrap nf"><div class="empty">${LOGO.icon()}<h3>Nothing to check out yet.</h3><p>Your bag is empty. Let’s fix that.</p>${btn('Browse the shop', { href: '#/shop' })}</div></div>`;
+    const me = Store.user();
+    const g = me || Store.guestDetails() || {};
+    const area = g.area || 'inside';
+    return `<section class="page-head"><div class="wrap"><p class="eyebrow" data-reveal>Checkout</p><h1 class="h1" data-split>Almost <span class="it gold">yours.</span></h1></div></section>
+    <div class="wrap co">
+      <form id="coForm" novalidate>
+        <div class="co-block" data-reveal>
+          <h2>Contact <em>01</em></h2>
+          ${me ? `<div class="co-who"><span>Signed in as <b>${esc(me.email)}</b></span>${roll('Not you?', { act: 'signout', cls: 'under' })}</div>` : `<div class="co-who"><span>Checking out as a <b>guest</b> — no account needed.</span>${roll('Sign in', { href: '#/account?next=checkout', cls: 'under' })}</div>`}
+          <div class="row2">
+            <div class="field"><input id="cn" placeholder=" " autocomplete="name" value="${esc(g.name || '')}"><label for="cn">Full name</label><p class="msg">Please add your name.</p></div>
+            <div class="field"><input id="cp" placeholder=" " inputmode="tel" autocomplete="tel" value="${esc(g.phone || '')}"><label for="cp">Phone (01XXXXXXXXX)</label><p class="msg">Enter an 11-digit number starting with 01.</p></div>
+          </div>
+          <div class="field"><input id="ce" placeholder=" " type="email" autocomplete="email" value="${esc(g.email || '')}"><label for="ce">Email ${me ? '' : '(optional, for your receipt)'}</label><p class="msg">That email doesn’t look right.</p></div>
+        </div>
+        <div class="co-block" data-reveal>
+          <h2>Delivery <em>02</em></h2>
+          <div class="seg" id="areaSeg" style="margin-bottom:16px"><span class="seg-bg"></span>
+            <button type="button" class="${area === 'inside' ? 'on' : ''}" data-act="area" data-a="inside">Inside Dhaka · ৳${STORE.delivery.inside.fee}</button>
+            <button type="button" class="${area === 'outside' ? 'on' : ''}" data-act="area" data-a="outside">Outside Dhaka · ৳${STORE.delivery.outside.fee}</button></div>
+          <div class="field"><input id="cc" placeholder=" " autocomplete="address-level2" value="${esc(g.city || '')}"><label for="cc">Area / City / District</label><p class="msg">Which area should we deliver to?</p></div>
+          <div class="field"><textarea id="ca" placeholder=" " autocomplete="street-address">${esc(g.address || '')}</textarea><label for="ca">Full address — house, road, landmark</label><p class="msg">We need a full address to deliver.</p></div>
+          <div class="field"><input id="cnote" placeholder=" "><label for="cnote">Note for us (optional)</label></div>
+        </div>
+        <div class="co-block" data-reveal>
+          <h2>Payment <em>03</em></h2>
+          <div class="radio-card on" data-pay="cod"><button type="button" data-act="pay" data-p="cod"><span class="dot"></span><span><b>Cash on delivery</b><small>Pay in cash when it reaches you</small></span></button></div>
+          <div class="radio-card" data-pay="bkash"><button type="button" data-act="pay" data-p="bkash"><span class="dot"></span><span><b>bKash</b><small>Pay now with Send Money</small></span><span class="rc-r tagp"><i></i>bKash</span></button>
+            <div class="rc-body"><div><div class="rc-in">
+              <ol class="bk-steps"><li>Open bKash and choose <b>Send Money</b>.</li><li>Send <b id="bkAmt"></b> to <button type="button" class="copy" data-act="copy" data-v="${STORE.bkash.replace('-', '')}">${STORE.bkash} ${I.copy}</button></li><li>Enter your bKash number and the Transaction ID (TrxID) below.</li></ol>
+              <div class="row2">
+                <div class="field"><input id="bn" placeholder=" " inputmode="tel"><label for="bn">Your bKash number</label><p class="msg">Enter the 11-digit number you paid from.</p></div>
+                <div class="field"><input id="bt" placeholder=" " autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.06em"><label for="bt">TrxID (e.g. 9F7K3L2M1A)</label><p class="msg">TrxID is 8–12 letters and numbers.</p></div>
+              </div>
+            </div></div></div>
+          </div>
+        </div>
+      </form>
+      <aside class="co-sum" data-reveal>
+        <h3>Your order</h3>
+        ${lines.map((l) => `<div class="line-item"><span class="thumb">${img(l.p.images[0], '', '', '60px')}</span><div><h4>${esc(l.p.short)}</h4><p class="var">${esc(l.variant || l.p.brand)}</p><p class="qn">Qty ${l.qty}</p></div>${money(l.total)}</div>`).join('')}
+        <div class="totals"><div><span>Subtotal</span>${money(Store.subtotal())}</div><div><span>Delivery</span><span id="coFee"></span></div><div class="grand"><span>Total</span><span id="coTotal"></span></div></div>
+        ${btn('Place order', { act: 'place', cls: 'full' })}
+        <p class="fine">We’ll call you to confirm before dispatch.</p>
+      </aside>
+    </div>`;
+  }
+
+  /* ---------- ORDER CONFIRMATION ---------- */
+  function order(o) {
+    if (!o) return notFound();
+    const pay = o.payment.method === 'bkash' ? `bKash · TrxID ${esc(o.payment.trx)}` : 'Cash on delivery';
+    const first = (o.customer.name || '').split(' ')[0];
+    return `<section class="done"><div class="wrap">
+      <div class="done-badge" id="doneBadge">${LOGO.badge()}</div>
+      <span class="bn" lang="bn" data-reveal>ধন্যবাদ, ${esc(first)}</span>
+      <h1 class="h1" data-split>Your order is <span class="it gold">placed.</span></h1>
+      <p class="lead" data-reveal>Order <b class="num">${o.id}</b>. We’ll call ${esc(o.customer.phone)} shortly to confirm, then pack it with care.</p>
+      <ol class="track" data-reveal><li class="on"><i>${I.check}</i>Placed</li><li><i></i>Confirmed</li><li><i></i>Packed</li><li><i></i>On its way</li></ol>
+      <div class="done-card" data-reveal>
+        ${o.items.map((i) => `<div class="line-item" style="grid-template-columns:56px 1fr auto"><span class="thumb" style="width:56px">${img(i.img, '', '', '56px')}</span><div><h4>${esc(i.name)}</h4><p class="var">${esc(i.variant || i.brand)} · Qty ${i.qty}</p></div>${money(i.unit * i.qty)}</div>`).join('')}
+        <div class="totals"><div><span>Subtotal</span>${money(o.subtotal)}</div><div><span>Delivery · ${STORE.delivery[o.area].label}</span>${money(o.fee)}</div><div class="grand"><span>Total</span>${money(o.total)}</div></div>
+        <div class="rule" style="margin:16px 0 8px"></div>
+        <div class="row"><span>Payment</span><span>${pay}</span></div><div class="row"><span>Deliver to</span><span style="text-align:right">${esc(o.customer.address)}, ${esc(o.customer.city)}</span></div>
+      </div>
+      ${!Store.user() ? `<div class="invite" data-reveal><p>Keep track of this order?</p>${btn('Create an account', { href: `#/account?tab=up&email=${encodeURIComponent(o.customer.email || '')}`, cls: 'sm' })}</div>` : ''}
+      <div class="done-ctas" data-reveal>${btn('Keep shopping', { href: '#/shop' })}${roll('Message us on Messenger', { href: STORE.messenger, attrs: 'target="_blank" rel="noopener"', cls: 'under' })}</div>
+    </div></section>`;
+  }
+
+  /* ---------- ACCOUNT ---------- */
+  function auth(q) {
+    const up = q.get('tab') === 'up';
+    const email = q.get('email') || '';
+    return `<section class="auth">
+      <div class="auth-art">${img('wpm-mist', '', '', '50vw', true)}<div class="ov"></div><blockquote data-reveal>Save your details once, and every order after is two taps.</blockquote></div>
+      <div class="auth-form">
+        <p class="eyebrow" data-reveal>${LOGO.spark()}Your LiXia</p>
+        <h1 data-split id="authTitle">${up ? 'Create your <span class="it gold">account</span>' : 'Welcome <span class="it gold">back</span>'}</h1>
+        <div class="seg" id="authSeg" data-reveal><span class="seg-bg"></span><button type="button" class="${up ? '' : 'on'}" data-act="authtab" data-t="in">Sign in</button><button type="button" class="${up ? 'on' : ''}" data-act="authtab" data-t="up">Create account</button></div>
+        <form id="authForm" data-mode="${up ? 'up' : 'in'}" novalidate data-reveal>
+          <div class="form-err" id="authErr"></div>
+          <div class="field" id="fName" ${up ? '' : 'hidden'}><input id="an" placeholder=" " autocomplete="name"><label for="an">Your name</label><p class="msg">Please add your name.</p></div>
+          <div class="field"><input id="ae" type="email" placeholder=" " autocomplete="email" value="${esc(email)}"><label for="ae">Email address</label><p class="msg">Enter a valid email.</p></div>
+          <div class="field"><input id="ap" type="password" placeholder=" " autocomplete="${up ? 'new-password' : 'current-password'}"><label for="ap">Password</label><button type="button" class="ibtn eye" data-act="eye" aria-label="Show password">${I.eye}</button><p class="msg">At least 6 characters.</p></div>
+          ${btn(up ? 'Create account' : 'Sign in', { type: 'submit', cls: 'full', attrs: 'id="authBtn"' })}
+        </form>
+        <div class="guest" data-reveal><span>Just browsing? No account needed to order.</span>${roll('Continue as guest', { href: q.get('next') === 'checkout' ? '#/checkout' : '#/shop', arrow: true })}</div>
+      </div>
+    </section>`;
+  }
+
+  function account(me, q) {
+    const tab = q.get('tab') || 'orders';
+    const os = Store.myOrders();
+    const wl = Store.wish().map(Store.byId);
+    const first = me.name.split(' ')[0];
+    const body = {
+      orders: os.length ? os.map((o) => `<a class="ord" href="#/order/${o.id}"><div><h4 class="num">${o.id} · ${money(o.total)}</h4><p>${new Date(o.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · ${o.items.reduce((s, i) => s + i.qty, 0)} items · ${o.payment.method === 'bkash' ? 'bKash' : 'Cash on delivery'}</p><div class="imgs">${o.items.map((i) => `<img src="assets/img/${i.img}-sm.webp" alt="">`).join('')}</div></div><span class="status">Awaiting confirmation</span></a>`).join('')
+        : `<div class="empty">${LOGO.icon()}<h3>No orders yet.</h3><p>When you order, you’ll find every detail here.</p>${btn('Start shopping', { href: '#/shop', cls: 'sm' })}</div>`,
+      wish: wl.length ? `<div class="grid">${wl.map((p) => card(p)).join('')}</div>` : `<div class="empty">${LOGO.icon()}<h3>Nothing saved yet.</h3><p>Tap the heart on anything you love.</p></div>`,
+      details: `<form class="details-form" id="detForm" novalidate>
+        <div class="row2"><div class="field"><input id="dn" placeholder=" " value="${esc(me.name)}"><label for="dn">Name</label></div><div class="field"><input id="dp" placeholder=" " inputmode="tel" value="${esc(me.phone)}"><label for="dp">Phone</label></div></div>
+        <div class="field"><input placeholder=" " value="${esc(me.email)}" disabled><label>Email</label></div>
+        <div class="field"><input id="dc" placeholder=" " value="${esc(me.city)}"><label for="dc">Area / City</label></div>
+        <div class="field"><textarea id="da" placeholder=" ">${esc(me.address)}</textarea><label for="da">Saved address</label></div>
+        ${btn('Save details', { type: 'submit' })}</form>`,
+    }[tab] || '';
+    return `<section class="page-head"><div class="wrap">
+      <div class="acct-head"><div><p class="eyebrow" data-reveal>Your account</p><h1 class="h1" data-split>Hello, <span class="it gold">${esc(first)}.</span></h1></div>${roll('Sign out', { act: 'signout', cls: 'under' })}</div>
+      <div class="seg acct-tabs" id="acctSeg" data-reveal><span class="seg-bg"></span>
+        <a href="#/account?tab=orders" class="${tab === 'orders' ? 'on' : ''}">Orders${os.length ? ` (${os.length})` : ''}</a>
+        <a href="#/account?tab=wish" class="${tab === 'wish' ? 'on' : ''}">Saved</a>
+        <a href="#/account?tab=details" class="${tab === 'details' ? 'on' : ''}">Details</a>
+      </div>
+      <div data-reveal style="padding-bottom:clamp(80px,10vw,140px)">${body}</div>
+    </div></section>`;
+  }
+
+  function wishlist() {
+    const wl = Store.wish().map(Store.byId);
+    return `<section class="page-head"><div class="wrap"><p class="eyebrow" data-reveal>Saved for later</p><h1 class="h1" data-split>Your <span class="it gold">wishlist</span></h1></div></section>
+      <section class="wrap" style="padding-bottom:clamp(80px,10vw,140px)">${wl.length ? `<div class="grid">${wl.map((p) => card(p)).join('')}</div>` : `<div class="empty">${LOGO.icon()}<h3>Nothing saved yet.</h3><p>Tap the heart on anything you love. It’ll wait for you here.</p>${btn('Explore the shop', { href: '#/shop', cls: 'sm' })}</div>`}</section>`;
+  }
+
+  function notFound() {
+    return `<div class="wrap nf"><div>${LOGO.icon()}<h1 class="h2" style="margin:20px 0 12px">This page wandered <span class="it gold">off.</span></h1><p class="lead" style="margin:0 auto 28px">Let’s get you back to the good stuff.</p>${btn('Back home', { href: '#/' })}</div></div>`;
+  }
+
+  function reviewModal() {
+    return `<form id="rmForm" novalidate><p class="eyebrow">${LOGO.spark()}Write a review</p><h2 class="h3" style="margin:14px 0 20px">Tell us what you <span class="it gold">loved.</span></h2>
+      <div class="field sel"><select id="rmP">${PRODUCTS.map((p) => `<option value="${p.id}">${esc(p.short)}</option>`).join('')}</select><label>Product</label></div>
+      <div class="rate" id="rate">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">${I.star}</button>`).join('')}</div>
+      <div class="field"><input id="rn" placeholder=" " value="${esc(Store.user()?.name || '')}"><label for="rn">Your name</label><p class="msg">Please add your name.</p></div>
+      <div class="field"><textarea id="rt" placeholder=" "></textarea><label for="rt">Your review — বাংলায় লিখতে পারেন</label><p class="msg">A few words, please.</p></div>
+      ${btn('Post review', { type: 'submit', cls: 'full' })}</form>`;
+  }
+
+  function footer() {
+    return `<footer class="foot"><div class="wrap">
+      <div class="foot-top">
+        <div class="foot-news"><p>Restocks go fast. <span class="it gold">Hear first.</span></p><form class="news" id="news"><input type="email" placeholder="Your email" aria-label="Email for restock alerts" required><button>Notify me</button></form></div>
+        <div><h4>Shop</h4><ul>${CATEGORIES.map((c) => `<li>${roll(c.name, { href: '#/shop?c=' + c.id })}</li>`).join('')}<li>${roll('All picks', { href: '#/shop' })}</li></ul></div>
+        <div><h4>Help</h4><ul><li>${roll('How to order', { href: '#/?s=how' })}</li><li>${roll('Your account', { href: '#/account' })}</li><li>${roll('Wishlist', { href: '#/wishlist' })}</li><li>${roll('Messenger', { href: STORE.messenger, attrs: 'target="_blank" rel="noopener"' })}</li></ul></div>
+        <div><h4>Say hello</h4><ul><li>${STORE.location}</li><li>${roll(STORE.phone, { href: 'tel:+88' + STORE.phone.replace('-', ''), stagger: false })}</li><li>${roll('Facebook', { href: STORE.facebook, attrs: 'target="_blank" rel="noopener"' })}</li><li>${roll('Instagram', { href: STORE.instagram, attrs: 'target="_blank" rel="noopener"' })}</li></ul></div>
+      </div>
+      <div class="foot-word" id="footWord">${LOGO.word('', { ink: '#FFFAF7' })}</div>
+      <div class="foot-bottom"><span>© ${new Date().getFullYear()} LiXia · Trendy picks for you</span><span>Website concept preview</span></div>
+    </div></footer>`;
+  }
+
+  return { card, home, shop, product, reviewCards, bagBody, bagFoot, checkout, order, auth, account, wishlist, notFound, reviewModal, footer };
+})();
