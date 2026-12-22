@@ -5,10 +5,10 @@ let n=0;
 const grad=(id)=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B57666"/><stop offset=".42" stop-color="#E9C4B6"/><stop offset=".68" stop-color="#C38978"/><stop offset="1" stop-color="#9C6556"/></linearGradient>`;
 const p=(d,f,c='')=>`<path class="${c}" fill-rule="evenodd" fill="${f}" d="${d}"/>`;
 return{
- lockup(cls='',opts={}){const id='rg'+(++n);const ink=opts.ink||'currentColor';
+ lockup(cls='',opts={}){const id='rg'+(++n);const ink=opts.ink||'currentColor';const g=opts.mono?ink:`url(#${id})`;
   return `<svg class="logo-lockup ${cls}" viewBox="340 560 3340 1150" role="img" aria-label="LiXia"><defs>${grad(id)}</defs>
-  <g class="lg-icon">${p(P.drop,`url(#${id})`,'lg-drop')}${p(P.spark,`url(#${id})`,'lg-spark')}${p(P.petals,`url(#${id})`,'lg-petals')}</g>
-  <g class="lg-word">${p(P.L,ink,'lg-L')}${p(P.i1,ink,'lg-i1')}${p(P.x,`url(#${id})`,'lg-x')}${p(P.i2,ink,'lg-i2')}${p(P.a,ink,'lg-a')}</g></svg>`},
+  <g class="lg-icon">${p(P.drop,g,'lg-drop')}${p(P.spark,g,'lg-spark')}${p(P.petals,g,'lg-petals')}</g>
+  <g class="lg-word">${p(P.L,ink,'lg-L')}${p(P.i1,ink,'lg-i1')}${p(P.x,g,'lg-x')}${p(P.i2,ink,'lg-i2')}${p(P.a,ink,'lg-a')}</g></svg>`},
  word(cls='',opts={}){const id='rg'+(++n);const ink=opts.ink||'currentColor';
   return `<svg class="logo-word ${cls}" viewBox="1470 720 2210 990" role="img" aria-label="LiXia"><defs>${grad(id)}</defs>${p(P.L,ink)}${p(P.i1,ink)}${p(P.x,`url(#${id})`)}${p(P.i2,ink)}${p(P.a,ink)}</svg>`},
  icon(cls='',opts={}){const id='rg'+(++n);const f=opts.fill||`url(#${id})`;

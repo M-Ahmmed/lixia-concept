@@ -15,7 +15,7 @@ window.App = (() => {
      Boot
      ===================================================== */
   function boot() {
-    $('#hdrLogo').innerHTML = LOGO.lockup();
+    $('#hdrLogo').innerHTML = LOGO.lockup('', { mono: true });
     $('#mmenuIcon').innerHTML = LOGO.icon();
     $('#menuBtn').innerHTML = I.menu;
     $('#themeBtn').innerHTML = I.sun + I.moon;
@@ -52,82 +52,65 @@ window.App = (() => {
   function greet() { const u = Store.user(); $('#greet').textContent = u ? 'Hi, ' + u.name.split(' ')[0] : ''; }
 
   /* =====================================================
-     Preloader — blobs swirl and melt into one disc, the counter steps
-     to 100 in four beats, the logo settles on the disc, then the disc
-     opens onto the page and grows until it is the whole screen.
+     Preloader — the LiXia lotus. Brand colours sweep up, the lotus
+     unfolds, the sparkle turns in, the droplet falls into place, the
+     name rises and a rose-gold shimmer crosses it. Then the logo glides
+     into the header while the colours peel away to the page.
      ===================================================== */
   function intro() {
     App.lenis?.stop();
     html.style.overflow = 'hidden';
-    const pre = $('#pre'), bg = $('#preBg'), svg = $('#preGoo'), g = $('#gooG'), logo = $('#preLogo'), num = $('#preNum'), cnt = $('#preCount');
-    const W = innerWidth, H = innerHeight, cx = W / 2, cy = H / 2;
-    const R = Math.min(W, H) * (W < 700 ? 0.3 : 0.25);
-    const dark = html.dataset.theme === 'dark';
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.querySelector('feGaussianBlur').setAttribute('stdDeviation', Math.max(8, R * 0.085).toFixed(1));
-    const NS = 'http://www.w3.org/2000/svg';
-    const blobs = [[1, 0, 0], [0.5, 1.75, 0.3], [0.42, 1.55, 2.2], [0.36, 1.9, 3.6], [0.3, 1.5, 5]].map(([k, d, a]) => {
-      const c = document.createElementNS(NS, 'circle');
-      c.setAttribute('fill', dark ? '#3B2430' : '#2A1A20');
-      g.appendChild(c);
-      return { c, k, d, a };
-    });
-    const st = { grow: 0, orbit: 1, spin: 0 };
-    const draw = () => blobs.forEach((b, i) => {
-      const ang = b.a + st.spin * (i % 2 ? 1 : -0.8), dist = i ? st.orbit * R * b.d : 0;
-      b.c.setAttribute('cx', (cx + Math.cos(ang) * dist).toFixed(1));
-      b.c.setAttribute('cy', (cy + Math.sin(ang) * dist).toFixed(1));
-      b.c.setAttribute('r', Math.max(0.1, R * b.k * (i ? Math.min(1, st.grow * 1.6) : st.grow)).toFixed(1));
-    });
-    draw();
-    logo.innerHTML = LOGO.lockup('', { ink: '#FBF3EF' });
-    logo.style.width = (R * 1.42) + 'px';
-    gsap.set(logo, { xPercent: -50, yPercent: -50, opacity: 0, scale: 0.94 });
-    // counter travels across the bottom in four beats
-    num.textContent = '100';
-    const span = Math.max(0, W - cnt.getBoundingClientRect().width - parseFloat(getComputedStyle(cnt).left) * 2);
-    num.textContent = '0';
-    const beat = (v) => {
-      gsap.to(num, { yPercent: -105, duration: 0.22, ease: 'power2.in', onComplete: () => { num.textContent = v; gsap.fromTo(num, { yPercent: 105 }, { yPercent: 0, duration: 0.55, ease: 'expo.out' }); } });
-      gsap.to(cnt, { x: span * v / 100, duration: 0.9, ease: 'expo.inOut' });
-    };
-    const tl = gsap.timeline({ onUpdate: draw });
-    tl.to(st, { grow: 1, duration: 1.7, ease: 'power3.out' }, 0.1)
-      .to(st, { orbit: 0, duration: 1.9, ease: 'power3.inOut' }, 0.1)
-      .to(st, { spin: Math.PI * 1.4, duration: 2.0, ease: 'power2.inOut' }, 0.1)
-      .add(() => beat(27), 0.45).add(() => beat(54), 1.0).add(() => beat(82), 1.55);
+    const pre = $('#pre'), logo = $('#preLogo'), tag = $('#preTag');
+    logo.innerHTML = LOGO.lockup('', { mono: true });
+    // rose-gold shimmer, masked to the exact logo shape
+    const shape = LOGO.lockup('', { mono: true, ink: '#000' }).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+    const sheen = document.createElement('div');
+    sheen.className = 'pre-sheen'; sheen.innerHTML = '<i></i>';
+    sheen.style.webkitMaskImage = sheen.style.maskImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(shape)}")`;
+    logo.appendChild(sheen);
+    tag.innerHTML = [...tag.textContent.trim()].map((c) => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('');
 
-    // wait for the first images (with a floor so it never just flashes)
-    const ready = new Promise((res) => {
-      const ims = $$('#app img').slice(0, 5).filter((im) => !im.complete);
-      let n = ims.length; if (!n) return res();
-      const done = () => { if (--n <= 0) res(); };
-      ims.forEach((im) => { im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); });
-      setTimeout(res, 4500);
-    });
-    Promise.all([ready, new Promise((r) => setTimeout(r, 2150))]).then(() => {
-      beat(100);
-      gsap.to(logo, { opacity: 1, scale: 1, duration: 0.9, ease: 'expo.out', delay: 0.1 });
-      gsap.delayedCall(1.05, open);
-    });
+    const panels = $$('#prePanels i');
+    const q = (sel) => logo.querySelector(sel);
+    const petals = q('.lg-petals'), spark = q('.lg-spark'), drop = q('.lg-drop'), x = q('.lg-x');
+    const letters = ['.lg-L', '.lg-i1', '.lg-i2', '.lg-a'].map(q);
+    const L = 0.4; // logo starts while the last colours are still sweeping
+    gsap.set([petals, ...letters], { transformOrigin: '50% 100%' });
+    gsap.set([spark, drop], { transformOrigin: '50% 50%' });
+    gsap.timeline({ defaults: { ease: 'expo.out' } })
+      .set([petals, spark, drop, x, ...letters], { opacity: 0 })
+      .fromTo(panels, { scaleY: 0 }, { scaleY: 1, duration: 0.7, ease: 'expo.inOut', stagger: 0.07 }, 0)
+      .fromTo(petals, { opacity: 0, scaleX: 0.5, scaleY: 0.25, y: 50, clipPath: 'inset(0% 50% 0% 50%)' },
+        { opacity: 1, scaleX: 1, scaleY: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: 1.05 }, L)
+      .fromTo(letters, { opacity: 0, y: 260, rotate: 6 }, { opacity: 1, y: 0, rotate: 0, duration: 0.95, stagger: 0.055 }, L + 0.16)
+      .fromTo(x, { opacity: 1, clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.95, ease: 'power3.inOut' }, L + 0.28)
+      .fromTo(spark, { opacity: 0, scale: 0, rotate: -150 }, { opacity: 1, scale: 1, rotate: 0, duration: 0.9, ease: 'back.out(2.2)' }, L + 0.36)
+      .fromTo(drop, { opacity: 0, y: -90 }, { opacity: 1, y: 0, duration: 0.85, ease: 'bounce.out' }, L + 0.5)
+      .to(tag.children, { opacity: 1, y: 0, duration: 0.55, stagger: 0.018, ease: 'power2.out' }, L + 0.66)
+      .fromTo(sheen.firstChild, { xPercent: -110 }, { xPercent: 110, duration: 0.95, ease: 'power2.inOut' }, L + 0.98);
 
-    function open() {
-      tl.kill();
-      const a = logo.getBoundingClientRect(), b = $('#hdrLogo').getBoundingClientRect();
-      const full = Math.hypot(W / 2, H / 2) + 40;
-      const ink = getComputedStyle(html).getPropertyValue('--text').trim() || '#1E1519';
-      gsap.set(bg, { '--r': (R * 1.08) + 'px' });
-      const app = $('#app'), ar = app.getBoundingClientRect();
-      gsap.set(app, { transformOrigin: `${W / 2 - ar.left}px ${H / 2 - ar.top}px` });
+    // leave once the shimmer has started and the first photo is ready (never longer than ~3.3s)
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const firstImg = new Promise((res) => {
+      const im = $('#app img');
+      if (!im || (im.complete && im.naturalWidth)) return res();
+      im.addEventListener('load', res, { once: true });
+      im.addEventListener('error', res, { once: true });
+    });
+    Promise.all([wait(2150), Promise.race([firstImg, wait(3300)])]).then(leave);
+
+    function leave() {
+      const hl = $('#hdrLogo'), a = logo.getBoundingClientRect(), b = hl.getBoundingClientRect();
       gsap.timeline()
-        .to(g, { opacity: 0, duration: 0.16, ease: 'power1.out' }, 0)
-        .to(cnt.parentNode.querySelectorAll('.pre-count, .pre-tag'), { opacity: 0, duration: 0.35 }, 0)
-        .to(logo.querySelectorAll('.lg-L, .lg-i1, .lg-i2, .lg-a'), { fill: ink, duration: 0.45, ease: 'power1.out' }, 0)
-        .add(finishIntro, 0.05)
-        .to(bg, { '--r': full + 'px', duration: 1.2, ease: 'power3.inOut' }, 0.04)
-        .fromTo(app, { scale: 1.06 }, { scale: 1, duration: 1.5, ease: 'expo.out', clearProps: 'transform,transformOrigin' }, 0.04)
-        .to(logo, { x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2), scale: b.width / a.width, duration: 1.15, ease: 'power3.inOut' }, 0.1)
-        .add(() => { html.classList.remove('pre-on'); pre.remove(); }, 1.3);
+        .to(tag, { opacity: 0, y: -8, duration: 0.35, ease: 'power2.in' }, 0)
+        .to(logo, {
+          x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2),
+          scale: b.width / a.width, color: getComputedStyle(hl).color, duration: 1.05, ease: 'expo.inOut',
+        }, 0.05)
+        .set(pre, { backgroundColor: 'transparent' }, 0.1)
+        .to([...panels].reverse(), { scaleY: 0, transformOrigin: '50% 0%', duration: 0.85, ease: 'expo.inOut', stagger: 0.06 }, 0.1)
+        .add(finishIntro, 0.4)
+        .add(() => { html.classList.remove('pre-on'); pre.remove(); }, 1.12);
     }
     try { sessionStorage.setItem('lx_intro', '1'); } catch {}
   }
@@ -153,6 +136,8 @@ window.App = (() => {
     html.style.overflow = '';
     App.lenis?.start();
     reveal($('#app'));
+    // the page was measured while scrolling was locked: re-measure pins and triggers
+    if (hasGsap) requestAnimationFrame(() => ScrollTrigger.refresh());
   }
 
   /* =====================================================
