@@ -29,9 +29,6 @@ window.UI = (() => {
     eye: sv('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'),
     sun: sv('<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/>', 'class="sun"'),
     moon: sv('<path d="M19.6 14.6A8 8 0 0 1 9.4 4.4a8 8 0 1 0 10.2 10.2Z"/>', 'class="moon"'),
-    drag: sv('<path d="M8 7.5 3.5 12 8 16.5M16 7.5l4.5 4.5-4.5 4.5M3.5 12h17"/>', 'class="i-drag" stroke-width="1.6"'),
-    view: sv('<path d="M7 17 17 7M8.5 7H17v8.5"/>', 'class="i-view" stroke-width="1.7"'),
-    zoom: sv('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8.3v5.4M8.3 11h5.4"/>', 'class="i-zoom" stroke-width="1.6"'),
     msg: sv('<path d="M12 3.8c-4.7 0-8.3 3.4-8.3 7.8 0 2.4 1.1 4.5 2.9 5.9v3.1l2.9-1.6c.8.2 1.6.3 2.5.3 4.7 0 8.3-3.4 8.3-7.8S16.7 3.8 12 3.8Z"/><path d="m7.8 13.6 2.8-3 1.9 1.8 2.8-3"/>'),
   };
 
@@ -101,16 +98,11 @@ window.UI = (() => {
       .to(f, { scale: 0.2, rotate: 8, opacity: 0.2, duration: 0.3, ease: 'power2.in' }, 0.68);
   }
 
-  /* ---------- wishlist sparkle burst ---------- */
+  /* ---------- wishlist: the heart gives a soft little beat ---------- */
   function burst(el) {
     if (reduced || !window.gsap) return;
-    const b = document.createElement('span'); b.className = 'burst';
-    b.innerHTML = '<i></i>'.repeat(6); el.appendChild(b);
-    [...b.children].forEach((s, i) => {
-      const a = (i / 6) * Math.PI * 2 + 0.3;
-      gsap.fromTo(s, { x: 0, y: 0, scale: 0.4, opacity: 1 }, { x: Math.cos(a) * 22, y: Math.sin(a) * 22, scale: 1, rotate: 90, opacity: 0, duration: 0.7, ease: 'power3.out' });
-    });
-    setTimeout(() => b.remove(), 800);
+    const h = el.querySelector('svg'); if (!h) return;
+    gsap.timeline().to(h, { scale: 1.35, duration: 0.18, ease: 'power2.out' }).to(h, { scale: 1, duration: 0.7, ease: 'elastic.out(1, .4)' });
   }
 
   /* ---------- overlay management ---------- */
@@ -147,37 +139,6 @@ window.UI = (() => {
     else { bg.style.width = on.offsetWidth + 'px'; bg.style.transform = `translateX(${on.offsetLeft - 4}px)`; }
   }
 
-  /* ---------- custom cursor: dot + ring, icons instead of words ---------- */
-  function cursor() {
-    if (!fine || !window.gsap) return;
-    const c = $('#cursor'), ring = $('#curRing'), dot = c.querySelector('.cur-dot');
-    ring.innerHTML = I.drag + I.view + I.zoom;
-    gsap.set([ring, dot], { x: -100, y: -100 });
-    const rx = gsap.quickTo(ring, 'x', { duration: 0.55, ease: 'power3' }), ry = gsap.quickTo(ring, 'y', { duration: 0.55, ease: 'power3' });
-    const dx = gsap.quickTo(dot, 'x', { duration: 0.12, ease: 'power2' }), dy = gsap.quickTo(dot, 'y', { duration: 0.12, ease: 'power2' });
-    addEventListener('pointermove', (e) => { rx(e.clientX); ry(e.clientY); dx(e.clientX); dy(e.clientY); }, { passive: true });
-    addEventListener('pointerdown', () => c.classList.add('down'));
-    addEventListener('pointerup', () => c.classList.remove('down'));
-    document.addEventListener('pointerover', (e) => {
-      const t = e.target.closest?.('[data-cursor]');
-      const mode = t ? t.dataset.cursor : (e.target.closest?.('a, button, select, label, summary, [role="button"]') ? 'link' : '');
-      c.className = 'cur' + (mode ? ' ' + mode : '') + (c.classList.contains('down') ? ' down' : '');
-    });
-    document.addEventListener('pointerleave', () => { c.style.opacity = 0; });
-    document.addEventListener('pointerenter', () => { c.style.opacity = 1; });
-  }
-
-  /* magnetic pull for primary buttons (desktop only) */
-  function magnetic(root = document) {
-    if (!fine || reduced || !window.gsap) return;
-    $$('.btn, .qadd, .ritual .go, .rv-nav .ibtn', root).forEach((el) => {
-      if (el.dataset.mag) return; el.dataset.mag = 1;
-      const xt = gsap.quickTo(el, 'x', { duration: 0.6, ease: 'power3' }), yt = gsap.quickTo(el, 'y', { duration: 0.6, ease: 'power3' });
-      el.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); xt((e.clientX - r.left - r.width / 2) * 0.18); yt((e.clientY - r.top - r.height / 2) * 0.28); });
-      el.addEventListener('pointerleave', () => { xt(0); yt(0); });
-    });
-  }
-
   /* split words (or chars) for reveal */
   function split(el) {
     if (el.dataset.splitDone) return;
@@ -203,5 +164,5 @@ window.UI = (() => {
     walk(el); el.dataset.splitDone = 1;
   }
 
-  return { $, $$, esc, I, TK, money, img, btn, roll, icons, toast, counts, bump, flyToBag, burst, open, close, isOpen, modal, lightbox, slide, cursor, magnetic, split, fine, reduced };
+  return { $, $$, esc, I, TK, money, img, btn, roll, icons, toast, counts, bump, flyToBag, burst, open, close, isOpen, modal, lightbox, slide, split, fine, reduced };
 })();

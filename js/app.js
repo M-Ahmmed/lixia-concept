@@ -33,8 +33,6 @@ window.App = (() => {
     bindGlobal();
     headerScroll();
     announce();
-    UI.cursor();
-    UI.magnetic($('#hdr'));
     renderBag();
 
     Store.on('cart', () => { UI.counts(); renderBag(); });
@@ -80,7 +78,6 @@ window.App = (() => {
       .fromTo(letters, { opacity: 0, y: 300, rotate: 8 }, { opacity: 1, y: 0, rotate: 0, duration: 1.25, stagger: 0.075 }, 1.1)
       .fromTo(q('.lg-x'), { opacity: 1, clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'power3.inOut' }, 1.35)
       .to('#preTag span', { opacity: 1, duration: 0.6, stagger: 0.022, ease: 'power2.out' }, 1.75)
-      .to('#preSw i', { scale: 1, duration: 0.7, stagger: 0.06, ease: 'back.out(3)' }, 1.85)
       .fromTo(sheen.firstChild, { xPercent: -110 }, { xPercent: 110, duration: 1.1, ease: 'power2.inOut' }, 2.2);
 
     // exit: panels peel away in reverse while the logo flies into the header
@@ -88,7 +85,7 @@ window.App = (() => {
       const a = logo.getBoundingClientRect(), b = $('#hdrLogo').getBoundingClientRect();
       const s = b.width / a.width;
       gsap.timeline()
-        .to('#preTag, #preSw', { opacity: 0, y: -10, duration: 0.4, ease: 'power2.in' }, 0)
+        .to('#preTag', { opacity: 0, y: -10, duration: 0.4, ease: 'power2.in' }, 0)
         .to(logo, { x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2), scale: s, duration: 1.15, ease: 'expo.inOut' }, 0.05)
         .set(pre, { backgroundColor: 'transparent' }, 0.1)
         .to([...panels].reverse(), { scaleY: 0, transformOrigin: '50% 0%', duration: 0.95, ease: 'expo.inOut', stagger: 0.07 }, 0.12)
@@ -184,7 +181,6 @@ window.App = (() => {
     const init = { home: initHome, shop: () => initShop(r.q), p: () => initProduct(Store.byId(seg[1])), checkout: initCheckout, order: initOrder, account: initAccount };
     (init[page] || (() => {}))();
     initFooter();
-    UI.magnetic(app);
 
     if (state.introDone) reveal(app);
     if (r.q.get('s')) scrollToSection(r.q.get('s'), false);
@@ -210,9 +206,8 @@ window.App = (() => {
         const chars = el.dataset.split === 'chars';
         const st = { trigger: el, start: 'top 90%', once: true };
         if (chars) gsap.fromTo($$('.ci', el), { yPercent: 115, y: 0, rotate: 9 }, { yPercent: 0, y: 0, rotate: 0, duration: 1.15, ease: 'expo.out', stagger: 0.02, scrollTrigger: st });
-        else gsap.fromTo($$('.wi', el), { yPercent: 115, y: 0 }, { yPercent: 0, y: 0, duration: 1.25, ease: 'expo.out', stagger: 0.06, scrollTrigger: st });
-        const pill = el.querySelector('.pill-img');
-        if (pill) gsap.fromTo(pill, { scale: 0, rotate: -14 }, { scale: 1, rotate: 0, duration: 1.3, ease: 'back.out(1.7)', delay: 0.3, scrollTrigger: st });
+        else gsap.fromTo($$('.wi', el), { yPercent: 115, y: 0, opacity: 0 }, { yPercent: 0, y: 0, opacity: 1, duration: 1.3, ease: 'expo.out', stagger: 0.07, scrollTrigger: st });
+        $$('.scribble path', el).forEach((path, k) => gsap.fromTo(path, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', delay: 0.75 + k * 0.25, scrollTrigger: st }));
       });
       ScrollTrigger.batch($$('[data-reveal]', root), {
         start: 'top 92%', once: true,
@@ -259,31 +254,17 @@ window.App = (() => {
     initRituals();
     initSpot();
     initFlow();
-    initPill();
     initMarquee();
     if (!hasGsap || reduced) return;
     ctx.add(() => {
       gsap.to('.stage-mark', { rotate: 35, yPercent: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
       gsap.fromTo('.night-media img', { yPercent: -10 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.night', start: 'top bottom', end: 'bottom top', scrub: true } });
-      gsap.fromTo('.night-media', { rotate: -3 }, { rotate: 2, ease: 'none', scrollTrigger: { trigger: '.night', start: 'top bottom', end: 'bottom top', scrub: true } });
     });
   }
 
-  /* hero: the little photo capsule inside the headline cycles products */
-  function initPill() {
-    const pill = $('#pillImg'); if (!pill || reduced) return;
-    const ims = $$('img', pill); let k = 0;
-    const t = setInterval(() => {
-      if (document.hidden || !state.introDone) return;
-      ims[k].classList.remove('on'); k = (k + 1) % ims.length; ims[k].classList.add('on');
-      if (hasGsap) gsap.fromTo(pill, { scale: 0.9 }, { scale: 1, duration: 0.9, ease: 'elastic.out(1, .55)' });
-    }, 2400);
-    later(() => clearInterval(t));
-  }
-
-  /* marquee bands — direction and speed follow the scroll */
+  /* marquee band — direction and speed follow the scroll */
   function initMarquee() {
-    const rows = [['#mq1 .mq-track', -1, 2], ['#mq2 .mq-track', 1, 3]].map(([sel, dir, reps]) => ({ el: $(sel), dir, reps, x: 0, w: 0 })).filter((r) => r.el);
+    const rows = [['#mq1 .mq-track', -1, 2]].map(([sel, dir, reps]) => ({ el: $(sel), dir, reps, x: 0, w: 0 })).filter((r) => r.el);
     if (!rows.length || !hasGsap || reduced) return;
     const measure = () => rows.forEach((r) => { r.w = r.el.scrollWidth / r.reps; });
     measure();
@@ -706,7 +687,6 @@ window.App = (() => {
     $('#bagFoot').innerHTML = V.bagFoot();
     UI.icons($('#bag'));
     UI.counts();
-    UI.magnetic($('#bag'));
   }
 
   /* =====================================================

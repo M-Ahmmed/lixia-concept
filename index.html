@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>LiXia — Trendy picks for you</title>
   <meta name="description" content="Thai wellness staples, Victoria's Secret body care and everyday favourites, picked by hand in Dhaka. Cash on delivery or bKash, delivered across Bangladesh." />
-  <meta name="theme-color" content="#FBF5F0" />
+  <meta name="theme-color" content="#FBF3F1" />
   <meta property="og:title" content="LiXia — Trendy picks for you" />
   <meta property="og:description" content="Little luxuries, picked for you. Cash on delivery across Bangladesh." />
   <meta property="og:image" content="https://m-ahmmed.github.io/lixia-concept/assets/og.jpg" />
@@ -27,7 +27,7 @@
       var seen = false; try { seen = sessionStorage.getItem('lx_intro') === '1'; } catch (e) {}
       d.classList.add(seen || rm ? 'pre-skip' : 'pre-on');
       var t = null; try { t = localStorage.getItem('lx_theme'); } catch (e) {}
-      if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (t !== 'dark') t = 'light';
       d.setAttribute('data-theme', t);
       var m = document.querySelector('meta[name="theme-color"]'); if (m && t === 'dark') m.content = '#110B0E';
     })();
@@ -35,11 +35,11 @@
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
+  <div class="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
   <div class="pre" id="pre" aria-hidden="true">
     <div class="pre-panels" id="prePanels"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="pre-stage"><div class="pre-logo" id="preLogo"></div></div>
-    <div class="pre-swatches" id="preSw"><i style="background:#C38978"></i><i style="background:#D6CBF3"></i><i style="background:#BFE6D7"></i><i style="background:#F8CDB6"></i><i style="background:#F5DF96"></i></div>
     <div class="pre-tag" id="preTag"></div>
   </div>
 
@@ -82,12 +82,12 @@
 
   <div class="mmenu" id="mmenu" aria-hidden="true">
     <ul class="mmenu-links">
-      <li><a href="#/shop"><span>Shop all</span><i style="--c:#C38978"></i></a></li>
-      <li><a href="#/shop?c=breathe"><span>Breathe</span><i style="--c:#BFE6D7"></i></a></li>
-      <li><a href="#/shop?c=body"><span>Body</span><i style="--c:#F8CDB6"></i></a></li>
-      <li><a href="#/shop?c=scent"><span>Scent</span><i style="--c:#F4C6DA"></i></a></li>
-      <li><a href="#/shop?c=sleep"><span>Sleep</span><i style="--c:#D6CBF3"></i></a></li>
-      <li><a href="#/?s=reviews"><span>Reviews</span><i style="--c:#F5DF96"></i></a></li>
+      <li><a href="#/shop"><span>Shop all</span></a></li>
+      <li><a href="#/shop?c=breathe"><span>Breathe</span></a></li>
+      <li><a href="#/shop?c=body"><span>Body</span></a></li>
+      <li><a href="#/shop?c=scent"><span>Scent</span></a></li>
+      <li><a href="#/shop?c=sleep"><span>Sleep</span></a></li>
+      <li><a href="#/?s=reviews"><span>Reviews</span></a></li>
     </ul>
     <div class="mmenu-foot">
       <div>Mohammadpur, Dhaka<br /><a href="tel:+8801533912505">01533-912505</a></div>
@@ -119,7 +119,6 @@
   </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
-  <div class="cur" id="cursor" aria-hidden="true"><div class="cur-ring" id="curRing"></div><div class="cur-dot"></div></div>
 
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>

@@ -10,12 +10,12 @@ window.V = (() => {
     const sw = p.option?.values.some((v) => v.hex) ? `<div class="swatches" aria-hidden="true">${p.option.values.map((v) => `<i style="background:${v.hex}" title="${esc(v.name)}"></i>`).join('')}</div>` : '';
     const from = p.option?.values.some((v) => v.price) ? '<span class="from">from</span>' : '';
     return `<article class="pcard" data-id="${p.id}" style="--tint:${p.tint}" data-reveal>
-      <a class="pcard-media tinted" href="#/p/${p.id}" data-cursor="view" aria-label="${esc(p.name)}">
+      <a class="pcard-media tinted" href="#/p/${p.id}" aria-label="${esc(p.name)}">
         ${p.tag ? `<span class="pcard-badge glass">${esc(p.tag)}</span>` : ''}${img(p.images[0], p.name, '', '(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw', eager)}
       </a>
       <button class="wish-btn glass ${w ? 'on' : ''}" data-act="wish" data-id="${p.id}" aria-label="Save ${esc(p.short)}" aria-pressed="${w}">${I.heart}</button>
       <div class="pcard-info">
-        <p class="pcard-brand"><i></i>${esc(catName(p.cat))} · ${esc(p.brand.split(' · ')[0])}</p>
+        <p class="pcard-brand">${esc(catName(p.cat))} · ${esc(p.brand.split(' · ')[0])}</p>
         <h3 class="pcard-name"><a href="#/p/${p.id}">${esc(p.short)}</a></h3>
         <div class="pcard-row"><div>${from}${money(p.price)}</div>${sw}<button class="qadd" data-act="add" data-id="${p.id}" aria-label="Add ${esc(p.short)} to bag">${I.plus}</button></div>
       </div>
@@ -24,11 +24,9 @@ window.V = (() => {
 
   const marquee = () => {
     const a = ['Tan Jai Inhaler', 'White Peach Mango', 'Sleep Balm', 'Fragrance Mists', 'CeraVe', 'Yellow Oil', 'Venus'];
-    const b = ['Cash on delivery', 'bKash accepted', 'Checked by hand in Dhaka', 'Delivered across Bangladesh', 'Real customer photos'];
     const row = (list, sep) => list.map((t) => `<span class="mq-item">${esc(t)}${sep}</span>`).join('');
     return `<div class="mq-wrap" aria-hidden="true">
-      <div class="mq" id="mq1"><div class="mq-track">${row(a, LOGO.spark()).repeat(2)}</div></div>
-      <div class="mq alt" id="mq2"><div class="mq-track">${row(b, '<i></i>').repeat(3)}</div></div>
+      <div class="mq" id="mq1"><div class="mq-track">${row(a, '<em>/</em>').repeat(2)}</div></div>
     </div>`;
   };
 
@@ -43,17 +41,17 @@ window.V = (() => {
     <section class="hero" id="top">
       <div class="wrap">
         <div class="hero-copy">
-          <p class="eyebrow" data-reveal>${LOGO.spark()}Trendy picks for you · Dhaka</p>
-          <h1 class="display" data-split="chars">Little luxuries, <span class="pill-img" id="pillImg" data-nosplit aria-hidden="true">${['inhaler-trio', 'vs-mists', 'wpm-set', 'sleep-balm'].map((k, i) => `<img src="assets/img/${k}-sm.webp" alt="" class="${i ? '' : 'on'}" decoding="async">`).join('')}</span> picked for <span class="accent">you.</span></h1>
+          <p class="eyebrow" data-reveal>Trendy picks for you · Dhaka</p>
+          <h1 class="display" data-split>Little luxuries, picked for <span class="scribble"><span class="accent">you.</span><svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 15.5C38 7.5 86 4.6 132 6.6c30 1.3 58 5.3 84 10.4"/><path pathLength="1" d="M28 20.5c42-5 98-6.4 150-3.2"/></svg></span></h1>
           <p class="lead" data-reveal>Thai wellness staples, Victoria’s Secret body care and everyday favourites, checked by hand in Dhaka and delivered across Bangladesh.</p>
           <div class="hero-ctas" data-reveal>${btn('Shop the edit', { href: '#/shop' })}${roll('Read real reviews', { href: '#/?s=reviews', cls: 'under' })}</div>
-          <ul class="hero-meta" data-reveal><li style="--c:#BFE6D7"><i></i>Cash on delivery</li><li style="--c:#F4C6DA"><i></i>bKash accepted</li><li style="--c:#F5DF96"><i></i>Nationwide delivery</li></ul>
+          <ul class="hero-meta" data-reveal><li>Cash on delivery</li><li>bKash accepted</li><li>Delivery across Bangladesh</li></ul>
         </div>
         <div class="stage" id="stage" style="--sc:${deck[0].tint}" data-img>
           <div class="stage-mark" aria-hidden="true">${LOGO.icon('', { fill: '#fff' })}</div>
-          <div class="stage-chip glass a" data-reveal><span class="dot"></span><span><b>${UI.TK}${STORE.delivery.inside.fee}</b><small>delivery inside Dhaka</small></span></div>
+          <div class="stage-chip glass a" data-reveal><span><b>${UI.TK}${STORE.delivery.inside.fee}</b><small>delivery inside Dhaka</small></span></div>
           <div class="stage-chip glass b" data-reveal><span><b>COD</b><small>or bKash + TrxID</small></span></div>
-          <div class="deck" id="deck" data-cursor="drag">
+          <div class="deck" id="deck">
             ${deck.map((p, i) => `<div class="dcard" data-i="${i}" data-id="${p.id}" data-tint="${p.tint}"><div class="dcard-img">${img(p.images[0], p.name, '', '(max-width: 900px) 70vw, 380px', i < 2)}</div>
               <div class="dcard-cap glass"><div><h3>${esc(p.short)}</h3><p>${esc(p.brand.split(' · ')[0])}</p></div>${money(p.price)}<button class="qadd" data-act="add" data-id="${p.id}" aria-label="Add ${esc(p.short)} to bag">${I.plus}</button></div></div>`).join('')}
           </div>
@@ -119,11 +117,11 @@ window.V = (() => {
 
     <section class="sec reviews" id="reviews">
       <div class="wrap">
-        <div class="sec-head"><div><p class="eyebrow" data-reveal>Kind words</p><h2 class="h2" data-split>From our <span class="accent">people</span></h2></div>
+        <div class="sec-head"><div><p class="eyebrow" data-reveal>Kind words</p><h2 class="h2" data-split>From our <span class="scribble"><span class="accent">people</span><svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 14c44-7 104-9 160-5 18 1.3 34 3.4 52 6.5"/></svg></span></h2></div>
           ${roll('Write a review', { act: 'review-any', cls: 'under', arrow: true, attrs: 'data-reveal' })}</div>
         <div class="rv-stage">
-          <div class="flow" id="flow" data-cursor="drag">${flow.map((r, i) => r.img ? `<figure class="flow-card" data-i="${i}"><div class="fc-img">${img(r.img, 'Customer photo', '', '340px')}</div><figcaption>${r.photoOnly ? esc(r.caption) : esc(r.variant ? r.variant + ' inhaler' : 'Customer photo')}</figcaption></figure>` : `<figure class="flow-card txt" data-i="${i}"><div class="fc-img">${LOGO.badge()}</div><figcaption>${esc(r.via)}</figcaption></figure>`).join('')}</div>
-          <div class="rv-quote">
+          <div class="flow" id="flow">${flow.map((r, i) => r.img ? `<figure class="flow-card" data-i="${i}"><div class="fc-img">${img(r.img, 'Customer photo', '', '340px')}</div><figcaption>${r.photoOnly ? esc(r.caption) : esc(r.variant ? r.variant + ' inhaler' : 'Customer photo')}</figcaption></figure>` : `<figure class="flow-card txt" data-i="${i}"><div class="fc-img">${LOGO.badge()}</div><figcaption>${esc(r.via)}</figcaption></figure>`).join('')}</div>
+          <div class="rv-quote glass">
             <div class="mark">${I.quote}</div>
             <div class="rv-swap" id="rvSwap"></div>
             <div class="rv-nav"><button class="ibtn" data-act="rv-prev" aria-label="Previous review">${I.arrowL}</button><span class="ct num" id="rvCt"></span><button class="ibtn" data-act="rv-next" aria-label="Next review">${I.arrow}</button></div>
@@ -133,11 +131,10 @@ window.V = (() => {
     </section>
 
     <section class="sec night" id="night">
-      <div class="stars-sky" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => LOGO.spark('').replace('class="logo-spark ', `style="left:${[8, 22, 41, 63, 88, 12, 52, 79, 94][i]}%;top:${[14, 72, 8, 90, 18, 40, 60, 46, 80][i]}%;animation-delay:${(i * 0.7) % 5}s;width:${[10, 14, 8, 12, 16, 9, 11, 13, 8][i]}px" class="logo-spark `)).join('')}</div>
       <div class="wrap night-grid">
-        <div class="night-media" data-reveal><div class="nm-in" data-img>${img(balm.images[0], balm.name, '', '(max-width:900px) 90vw, 520px')}</div><span class="nm-cap">${LOGO.spark()} Green Seven · Thailand</span></div>
+        <div class="night-media" data-reveal><div class="nm-in" data-img>${img(balm.images[0], balm.name, '', '(max-width:900px) 90vw, 520px')}</div><span class="nm-cap glass">Green Seven · Thailand</span></div>
         <div>
-          <p class="eyebrow" data-reveal>${LOGO.spark()}After dark</p>
+          <p class="eyebrow" data-reveal>After dark</p>
           <h2 class="h1" data-split>For <span class="accent">slower</span> nights.</h2>
           <p data-reveal>${esc(balm.desc)}</p>
           <div class="night-buy" data-reveal>${money(balm.price)}${btn('Add to bag', { cls: 'cream', act: 'add', attrs: `data-id="${balm.id}"` })}${roll('See the balm', { href: `#/p/${balm.id}` })}</div>
@@ -152,7 +149,7 @@ window.V = (() => {
         <div class="steps">
           <div class="step" style="--c:#F8CDB6" data-reveal><span class="n">01</span><h3>Pick your favourites</h3><p>Add to your bag from any page, choose a colour or scent, and check out in under a minute.</p></div>
           <div class="step" style="--c:#D6CBF3" data-reveal><span class="n">02</span><h3>Pay your way</h3><p>Pay cash when it arrives, or pay now with bKash Send Money and add your TrxID.</p>
-            <div class="tags"><span class="tagp">Cash on delivery</span><span class="tagp"><i></i>bKash</span></div></div>
+            <div class="tags"><span class="tagp">Cash on delivery</span><span class="tagp bk">bKash</span></div></div>
           <div class="step" style="--c:#BFE6D7" data-reveal><span class="n">03</span><h3>At your door</h3><p>We call to confirm, pack it with care, and send it your way.</p>
             <div class="tags"><span class="tagp">Inside Dhaka ${UI.TK}${STORE.delivery.inside.fee}</span><span class="tagp">Outside Dhaka ${UI.TK}${STORE.delivery.outside.fee}</span></div></div>
         </div>
@@ -193,7 +190,7 @@ window.V = (() => {
       <section class="pdp">
         <div class="gal">
           <div class="gal-thumbs">${gallery.map((g, i) => `<button class="${i === 0 ? 'on' : ''}" data-act="gal" data-i="${i}" aria-label="Image ${i + 1}">${img(g.s, '', '', '76px')}${g.cust ? '<span class="cust">CUSTOMER</span>' : ''}</button>`).join('')}</div>
-          <div class="gal-main" id="galMain" data-cursor="zoom" data-img>${gallery.map((g, i) => `<img src="assets/img/${g.s}.webp" alt="${esc(p.name)}${g.cust ? ' — customer photo' : ''}" data-i="${i}" data-src="${g.s}" data-cust="${g.cust ? 1 : ''}" ${i ? 'class="leave" loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}
+          <div class="gal-main" id="galMain" data-img>${gallery.map((g, i) => `<img src="assets/img/${g.s}.webp" alt="${esc(p.name)}${g.cust ? ' — customer photo' : ''}" data-i="${i}" data-src="${g.s}" data-cust="${g.cust ? 1 : ''}" ${i ? 'class="leave" loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}
             <span class="cust-tag glass" id="custTag" hidden>From a customer</span></div>
           <div class="gal-dots" id="galDots">${gallery.length > 1 ? gallery.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('') : ''}</div>
         </div>
@@ -297,7 +294,7 @@ window.V = (() => {
         <div class="co-block" data-reveal>
           <h2>Payment <em>03</em></h2>
           <div class="radio-card on" data-pay="cod"><button type="button" data-act="pay" data-p="cod"><span class="dot"></span><span><b>Cash on delivery</b><small>Pay in cash when it reaches you</small></span></button></div>
-          <div class="radio-card" data-pay="bkash"><button type="button" data-act="pay" data-p="bkash"><span class="dot"></span><span><b>bKash</b><small>Pay now with Send Money</small></span><span class="rc-r tagp"><i></i>bKash</span></button>
+          <div class="radio-card" data-pay="bkash"><button type="button" data-act="pay" data-p="bkash"><span class="dot"></span><span><b>bKash</b><small>Pay now with Send Money</small></span><span class="rc-r tagp bk">bKash</span></button>
             <div class="rc-body"><div><div class="rc-in">
               <ol class="bk-steps"><li>Open bKash and choose <b>Send Money</b>.</li><li>Send <b id="bkAmt"></b> to <button type="button" class="copy" data-act="copy" data-v="${STORE.bkash.replace('-', '')}">${STORE.bkash} ${I.copy}</button></li><li>Enter your bKash number and the Transaction ID (TrxID) below.</li></ol>
               <div class="row2">
@@ -347,7 +344,7 @@ window.V = (() => {
     return `<section class="auth">
       <div class="auth-art">${img('wpm-mist', '', '', '50vw', true)}<div class="ov"></div><blockquote data-reveal>Save your details once, and every order after is two taps.</blockquote></div>
       <div class="auth-form">
-        <p class="eyebrow" data-reveal>${LOGO.spark()}Your LiXia</p>
+        <p class="eyebrow" data-reveal>Your LiXia</p>
         <h1 data-split id="authTitle">${up ? 'Create your <span class="accent">account</span>' : 'Welcome <span class="accent">back</span>'}</h1>
         <div class="seg" id="authSeg" data-reveal><span class="seg-bg"></span><button type="button" class="${up ? '' : 'on'}" data-act="authtab" data-t="in">Sign in</button><button type="button" class="${up ? 'on' : ''}" data-act="authtab" data-t="up">Create account</button></div>
         <form id="authForm" data-mode="${up ? 'up' : 'in'}" novalidate data-reveal>
@@ -400,7 +397,7 @@ window.V = (() => {
   }
 
   function reviewModal() {
-    return `<form id="rmForm" novalidate><p class="eyebrow">${LOGO.spark()}Write a review</p><h2 class="h3" style="margin:14px 0 20px">Tell us what you <span class="accent">loved.</span></h2>
+    return `<form id="rmForm" novalidate><p class="eyebrow">Write a review</p><h2 class="h3" style="margin:14px 0 20px">Tell us what you <span class="accent">loved.</span></h2>
       <div class="field sel"><select id="rmP">${PRODUCTS.map((p) => `<option value="${p.id}">${esc(p.short)}</option>`).join('')}</select><label>Product</label></div>
       <div class="rate" id="rate">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">${I.star}</button>`).join('')}</div>
       <div class="field"><input id="rn" placeholder=" " value="${esc(Store.user()?.name || '')}"><label for="rn">Your name</label><p class="msg">Please add your name.</p></div>
