@@ -227,7 +227,7 @@ window.App = (() => {
         UI.split(el);
         const chars = el.dataset.split === 'chars';
         const st = { trigger: el, start: 'top 90%', once: true };
-        if (chars) gsap.fromTo($$('.ci', el), { yPercent: 115, y: 0, rotate: 9 }, { yPercent: 0, y: 0, rotate: 0, duration: 1.15, ease: 'expo.out', stagger: 0.02, scrollTrigger: st });
+        if (chars) gsap.fromTo($$('.ci', el), { yPercent: 115, y: 0, rotate: 7, opacity: 0, filter: 'blur(8px)' }, { yPercent: 0, y: 0, rotate: 0, opacity: 1, filter: 'blur(0px)', duration: 1.2, ease: 'expo.out', stagger: 0.022, clearProps: 'filter', scrollTrigger: st });
         else gsap.fromTo($$('.wi', el), { yPercent: 115, y: 0, opacity: 0 }, { yPercent: 0, y: 0, opacity: 1, duration: 1.3, ease: 'expo.out', stagger: 0.07, scrollTrigger: st });
         $$('.scribble path', el).forEach((path, k) => gsap.fromTo(path, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', delay: 0.75 + k * 0.25, scrollTrigger: st }));
       });
@@ -336,7 +336,9 @@ window.App = (() => {
       setTimeout(() => rollTo($('#csTitle'), UI.esc(p.short), dir), 50);
       setTimeout(() => rollTo($('#csPrice'), UI.money(p.price), dir), 100);
       $('#csAdd').dataset.id = p.id;
+      $('.hero')?.style.setProperty('--glow', p.tint);
     };
+    $('.hero')?.style.setProperty('--glow', P[0].tint);
     function slideTo(k, dir = 1) {
       if (busy || !hasGsap) return;
       const next = (k + N) % N; if (next === cur) return;
@@ -387,8 +389,17 @@ window.App = (() => {
     setActive(0);
     if (!hasGsap || reduced) { stack.classList.add('flat'); return; }
     stack.classList.add('stacked'); pin.classList.add('stacked');
+    const sec = $('#rituals');
+    const tints = cards.map((c) => c.style.getPropertyValue('--tint').trim());
+    // each category name becomes a row of letters that rise as its card arrives
+    cards.forEach((c) => {
+      const h = c.querySelector('h3');
+      h.setAttribute('aria-label', h.textContent);
+      h.innerHTML = `<span class="sc-w" aria-hidden="true">${[...h.textContent].map((ch) => `<span class="sc">${UI.esc(ch)}</span>`).join('')}</span>`;
+    });
     let st = null;
     ctx.add(() => {
+      sec.style.setProperty('--rit-bg', tints[0]);
       gsap.set(cards.slice(1), { yPercent: 115 });
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -401,7 +412,11 @@ window.App = (() => {
         if (!i) return;
         tl.to(c, { yPercent: 0, ease: 'none', duration: 1 }, i - 1)
           .to(cards[i - 1], { scale: 0.88, rotate: i % 2 ? -3 : 2.5, yPercent: -5, ease: 'none', duration: 1 }, i - 1)
-          .to(cards[i - 1].querySelector('.scard-shade'), { opacity: 0.3, ease: 'none', duration: 1 }, i - 1);
+          .to(cards[i - 1].querySelector('.scard-shade'), { opacity: 0.3, ease: 'none', duration: 1 }, i - 1)
+          .to(sec, { '--rit-bg': tints[i], ease: 'none', duration: 1 }, i - 1)
+          .fromTo(c.querySelector('.scard-img img'), { scale: 1.28 }, { scale: 1, ease: 'none', duration: 1 }, i - 1)
+          .fromTo(c.querySelectorAll('.sc'), { yPercent: 110 }, { yPercent: 0, ease: 'power3.out', duration: 0.42, stagger: 0.05 }, i - 0.55)
+          .fromTo(c.querySelectorAll('.scard-text > p, .scard-picks, .scard-go'), { y: 28, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out', duration: 0.35, stagger: 0.07 }, i - 0.45);
       });
       st = tl.scrollTrigger;
     });

@@ -13,7 +13,7 @@ window.V = (() => {
     return `<article class="pcard" data-id="${p.id}" style="--tint:${p.tint}" data-reveal>
       <div class="pcard-media">
         <a class="pcard-link" href="#/p/${p.id}" aria-label="${esc(p.name)}">${img(p.images[0], p.name, 'pi', sizes, eager)}${p.images[1] ? img(p.images[1], '', 'pi alt', sizes) : ''}</a>
-        ${p.tag ? `<span class="pcard-tag">${esc(p.tag)}</span>` : ''}
+        ${p.tag ? `<span class="pcard-tag t-${p.tag.toLowerCase().replace(/\s+/g, '-')}">${esc(p.tag)}</span>` : ''}
         <button class="wish-btn ${w ? 'on' : ''}" data-act="wish" data-id="${p.id}" aria-label="Save ${esc(p.short)}" aria-pressed="${w}">${I.heart}</button>
         <button class="pcard-add" data-act="add" data-id="${p.id}" aria-label="Add ${esc(p.short)} to bag"><span>Add to bag</span>${I.plus}</button>
       </div>
@@ -49,7 +49,7 @@ window.V = (() => {
       <div class="wrap">
         <div class="hero-copy">
           <p class="eyebrow" data-reveal>Trendy picks for you · Dhaka</p>
-          <h1 class="display" data-split>Little luxuries, picked for <span class="scribble"><span class="accent">you.</span><svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 15.5C38 7.5 86 4.6 132 6.6c30 1.3 58 5.3 84 10.4"/><path pathLength="1" d="M28 20.5c42-5 98-6.4 150-3.2"/></svg></span></h1>
+          <h1 class="display" data-split="chars">Little luxuries, picked for <span class="scribble"><span class="accent">you.</span><svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 15.5C38 7.5 86 4.6 132 6.6c30 1.3 58 5.3 84 10.4"/><path pathLength="1" d="M28 20.5c42-5 98-6.4 150-3.2"/></svg></span></h1>
           <p class="lead" data-reveal>Thai wellness staples, Victoria’s Secret body care and everyday favourites, checked by hand in Dhaka and delivered across Bangladesh.</p>
           <div class="hero-ctas" data-reveal>${btn('Shop the edit', { href: '#/shop' })}${roll('Read real reviews', { href: '#/?s=reviews', cls: 'under' })}</div>
           <p class="hero-meta" data-reveal><span>Cash on delivery</span><span>bKash accepted</span><span>Delivery across Bangladesh</span></p>
