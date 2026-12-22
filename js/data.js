@@ -17,16 +17,16 @@ window.STORE = {
 };
 
 window.CATEGORIES = [
-  { id: 'breathe', name: 'Breathe', blurb: 'Thai inhalers & herbal oils', img: 'inhaler-trio', tint: '#BFE6D7' },
-  { id: 'body', name: 'Body', blurb: 'Lotions, scrubs & everyday care', img: 'wpm-set', tint: '#F8CDB6' },
-  { id: 'scent', name: 'Scent', blurb: 'Fine fragrance mists', img: 'vs-mists', tint: '#F4C6DA' },
-  { id: 'sleep', name: 'Sleep', blurb: 'Balms for slower nights', img: 'sleep-balm', tint: '#D6CBF3' },
+  { id: 'breathe', name: 'Breathe', blurb: 'Thai inhalers & herbal oils', img: 'inhaler-trio', tint: '#D5E6DC' },
+  { id: 'body', name: 'Body', blurb: 'Lotions, scrubs & everyday care', img: 'wpm-set', tint: '#F3DCCB' },
+  { id: 'scent', name: 'Scent', blurb: 'Fine fragrance mists', img: 'vs-mists', tint: '#F2D5DE' },
+  { id: 'sleep', name: 'Sleep', blurb: 'Balms for slower nights', img: 'sleep-balm', tint: '#DFD9EF' },
 ];
 
 window.PRODUCTS = [
   {
     id: 'tan-jai-inhaler',
-    tint: '#BFE6D7',
+    tint: '#D5E6DC',
     name: 'Tan Jai Eucalyptus Inhaler',
     short: 'Tan Jai Inhaler',
     brand: 'Tan Jai · Thailand',
@@ -53,7 +53,7 @@ window.PRODUCTS = [
   },
   {
     id: 'vs-white-peach-mango',
-    tint: '#F8CDB6',
+    tint: '#F3DCCB',
     name: 'White Peach Mango — Feel Bright',
     short: 'White Peach Mango',
     brand: "Victoria's Secret",
@@ -80,7 +80,7 @@ window.PRODUCTS = [
   },
   {
     id: 'vs-fragrance-mist',
-    tint: '#F4C6DA',
+    tint: '#F2D5DE',
     name: 'Fine Fragrance Mist',
     short: 'Fragrance Mist',
     brand: "Victoria's Secret",
@@ -103,7 +103,7 @@ window.PRODUCTS = [
   },
   {
     id: 'green-seven-sleep-balm',
-    tint: '#D6CBF3',
+    tint: '#DFD9EF',
     name: 'Lavender Sleep Balm',
     short: 'Sleep Balm',
     brand: 'Green Seven · Thailand',
@@ -117,7 +117,7 @@ window.PRODUCTS = [
   },
   {
     id: 'cerave-moisturising-lotion',
-    tint: '#CFDDF5',
+    tint: '#D9E3F1',
     name: 'Moisturising Lotion',
     short: 'CeraVe Lotion',
     brand: 'CeraVe',
@@ -130,7 +130,7 @@ window.PRODUCTS = [
   },
   {
     id: 'green-herb-yellow-oil',
-    tint: '#F5DF96',
+    tint: '#F1E4BF',
     name: 'Yellow Oil Roll-on',
     short: 'Yellow Oil',
     brand: 'Green Herb · Thailand',
@@ -143,7 +143,7 @@ window.PRODUCTS = [
   },
   {
     id: 'gillette-venus-tropical',
-    tint: '#BFE5EE',
+    tint: '#D3E7EB',
     name: 'Venus Tropical, 3-pack',
     short: 'Venus Tropical',
     brand: 'Gillette Venus',

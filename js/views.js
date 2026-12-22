@@ -7,36 +7,43 @@ window.V = (() => {
   /* ---------- product card ---------- */
   function card(p, { eager = false } = {}) {
     const w = Store.isWished(p.id);
-    const sw = p.option?.values.some((v) => v.hex) ? `<div class="swatches" aria-hidden="true">${p.option.values.map((v) => `<i style="background:${v.hex}" title="${esc(v.name)}"></i>`).join('')}</div>` : '';
-    const from = p.option?.values.some((v) => v.price) ? '<span class="from">from</span>' : '';
+    const sw = p.option?.values.some((v) => v.hex) ? `<span class="swatches" aria-hidden="true">${p.option.values.map((v) => `<i style="background:${v.hex}" title="${esc(v.name)}"></i>`).join('')}</span>` : '';
+    const from = p.option?.values.some((v) => v.price) ? '<span class="from">from </span>' : '';
+    const sizes = '(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw';
     return `<article class="pcard" data-id="${p.id}" style="--tint:${p.tint}" data-reveal>
-      <a class="pcard-media tinted" href="#/p/${p.id}" aria-label="${esc(p.name)}">
-        ${p.tag ? `<span class="pcard-badge glass">${esc(p.tag)}</span>` : ''}${img(p.images[0], p.name, '', '(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw', eager)}
-      </a>
-      <button class="wish-btn glass ${w ? 'on' : ''}" data-act="wish" data-id="${p.id}" aria-label="Save ${esc(p.short)}" aria-pressed="${w}">${I.heart}</button>
+      <div class="pcard-media">
+        <a class="pcard-link" href="#/p/${p.id}" aria-label="${esc(p.name)}">${img(p.images[0], p.name, 'pi', sizes, eager)}${p.images[1] ? img(p.images[1], '', 'pi alt', sizes) : ''}</a>
+        ${p.tag ? `<span class="pcard-tag">${esc(p.tag)}</span>` : ''}
+        <button class="wish-btn ${w ? 'on' : ''}" data-act="wish" data-id="${p.id}" aria-label="Save ${esc(p.short)}" aria-pressed="${w}">${I.heart}</button>
+        <button class="pcard-add" data-act="add" data-id="${p.id}" aria-label="Add ${esc(p.short)} to bag"><span>Add to bag</span>${I.plus}</button>
+      </div>
       <div class="pcard-info">
-        <p class="pcard-brand">${esc(catName(p.cat))} · ${esc(p.brand.split(' · ')[0])}</p>
         <h3 class="pcard-name"><a href="#/p/${p.id}">${esc(p.short)}</a></h3>
-        <div class="pcard-row"><div>${from}${money(p.price)}</div>${sw}<button class="qadd" data-act="add" data-id="${p.id}" aria-label="Add ${esc(p.short)} to bag">${I.plus}</button></div>
+        <span class="pcard-price">${from}${money(p.price)}</span>
+        <p class="pcard-meta">${esc(catName(p.cat))} · ${esc(p.brand.split(' · ')[0])}${sw}</p>
       </div>
     </article>`;
   }
 
   const marquee = () => {
     const a = ['Tan Jai Inhaler', 'White Peach Mango', 'Sleep Balm', 'Fragrance Mists', 'CeraVe', 'Yellow Oil', 'Venus'];
-    const row = (list, sep) => list.map((t) => `<span class="mq-item">${esc(t)}${sep}</span>`).join('');
+    const b = ['Cash on delivery', 'bKash accepted', 'Checked by hand in Dhaka', 'Delivered across Bangladesh', 'Real customer photos'];
+    const row = (list) => list.map((t) => `<span class="mq-item">${esc(t)}<em>/</em></span>`).join('');
     return `<div class="mq-wrap" aria-hidden="true">
-      <div class="mq" id="mq1"><div class="mq-track">${row(a, '<em>/</em>').repeat(2)}</div></div>
+      <div class="mq" id="mq1"><div class="mq-track">${row(a).repeat(2)}</div></div>
+      <div class="mq alt" id="mq2"><div class="mq-track">${row(b).repeat(3)}</div></div>
     </div>`;
   };
 
   /* ---------- HOME ---------- */
   function home() {
-    const deck = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm', 'cerave-moisturising-lotion'].map(Store.byId);
+    const slides = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm', 'cerave-moisturising-lotion'].map(Store.byId);
     const best = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm'].map(Store.byId);
     const inh = Store.byId('tan-jai-inhaler');
     const balm = Store.byId('green-seven-sleep-balm');
     const flow = REVIEWS;
+    const s0 = slides[0];
+    const flyImgs = ['inhaler-trio', 'vs-mists', 'wpm-set', 'review-inhaler-pink', 'sleep-balm', 'cerave', 'review-sohel', 'yellow-oil', 'wpm-mist', 'venus', 'inhaler-lilac', 'review-mint'];
     return `
     <section class="hero" id="top">
       <div class="wrap">
@@ -45,40 +52,52 @@ window.V = (() => {
           <h1 class="display" data-split>Little luxuries, picked for <span class="scribble"><span class="accent">you.</span><svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 15.5C38 7.5 86 4.6 132 6.6c30 1.3 58 5.3 84 10.4"/><path pathLength="1" d="M28 20.5c42-5 98-6.4 150-3.2"/></svg></span></h1>
           <p class="lead" data-reveal>Thai wellness staples, Victoria’s Secret body care and everyday favourites, checked by hand in Dhaka and delivered across Bangladesh.</p>
           <div class="hero-ctas" data-reveal>${btn('Shop the edit', { href: '#/shop' })}${roll('Read real reviews', { href: '#/?s=reviews', cls: 'under' })}</div>
-          <ul class="hero-meta" data-reveal><li>Cash on delivery</li><li>bKash accepted</li><li>Delivery across Bangladesh</li></ul>
+          <p class="hero-meta" data-reveal><span>Cash on delivery</span><span>bKash accepted</span><span>Delivery across Bangladesh</span></p>
         </div>
-        <div class="stage" id="stage" style="--sc:${deck[0].tint}" data-img>
-          <div class="stage-mark" aria-hidden="true">${LOGO.icon('', { fill: '#fff' })}</div>
-          <div class="stage-chip glass a" data-reveal><span><b>${UI.TK}${STORE.delivery.inside.fee}</b><small>delivery inside Dhaka</small></span></div>
-          <div class="stage-chip glass b" data-reveal><span><b>COD</b><small>or bKash + TrxID</small></span></div>
-          <div class="deck" id="deck">
-            ${deck.map((p, i) => `<div class="dcard" data-i="${i}" data-id="${p.id}" data-tint="${p.tint}"><div class="dcard-img">${img(p.images[0], p.name, '', '(max-width: 900px) 70vw, 380px', i < 2)}</div>
-              <div class="dcard-cap glass"><div><h3>${esc(p.short)}</h3><p>${esc(p.brand.split(' · ')[0])}</p></div>${money(p.price)}<button class="qadd" data-act="add" data-id="${p.id}" aria-label="Add ${esc(p.short)} to bag">${I.plus}</button></div></div>`).join('')}
+        <div class="stage" id="stage" data-img>
+          <div class="cs" id="cs" data-zoom data-ids="${slides.map((p) => p.id).join(',')}" aria-roledescription="carousel" aria-label="Featured products">
+            <img class="cs-base" id="csBase" src="assets/img/${s0.images[0]}.webp" alt="" fetchpriority="high" decoding="async">
+            <div class="cs-cols" id="csCols"></div>
           </div>
-          <div class="deck-ui glass"><button data-act="deck-prev" aria-label="Previous">${I.arrowL}</button><span class="num" id="deckN">01 / ${pad(deck.length)}</span><span class="bar"><i id="deckBar"></i></span><button data-act="deck-next" aria-label="Next">${I.arrow}</button></div>
+          <div class="stage-chip glass a" data-reveal><b>${UI.TK}${STORE.delivery.inside.fee}</b><small>delivery inside Dhaka</small></div>
+          <div class="stage-chip glass b" data-reveal><b>COD</b><small>or bKash + TrxID</small></div>
+          <div class="cs-cap glass" data-reveal>
+            <div class="cs-top"><span class="cs-line"><span id="csLabel">${esc(catName(s0.cat))}</span></span><span class="cs-idx num"><span class="cs-line"><span id="csN">01</span></span> / ${pad(slides.length)}</span></div>
+            <div class="cs-mid"><h3 class="cs-line"><span id="csTitle">${esc(s0.short)}</span></h3><span class="cs-line"><span id="csPrice">${money(s0.price)}</span></span></div>
+            <div class="cs-bot"><button class="cs-arrow" data-act="cs-prev" aria-label="Previous product">${I.arrowL}</button><button class="cs-arrow" data-act="cs-next" aria-label="Next product">${I.arrow}</button><span class="cs-bar"><i id="csBar"></i></span><button class="cs-add" id="csAdd" data-act="add" data-id="${s0.id}">Add to bag ${I.plus}</button></div>
+          </div>
         </div>
       </div>
     </section>
     ${marquee()}
 
-    <section class="sec" id="rituals" style="padding-top:clamp(40px,5vw,80px)">
-      <div class="wrap">
-        <div class="sec-head"><div><p class="eyebrow" data-reveal>The edit</p><h2 class="h2" data-split>Shop by <span class="accent">ritual</span></h2></div>
-          <p class="lead" data-reveal style="max-width:30ch">Four small routines, each with a handful of things we genuinely rate.</p></div>
-        <div class="rituals" id="rituals-list">
-          ${CATEGORIES.map((c, i) => {
-            const n = PRODUCTS.filter((p) => p.cat === c.id).length;
-            return `<a class="ritual" href="#/shop?c=${c.id}" data-kimg="${c.img}" style="--tint:${c.tint}" data-reveal>
-              <span class="thumb">${img(c.img, '', '', '64px')}</span><span class="n">${pad(i + 1)}</span>
-              <h3>${c.name}<sup>${pad(n)}</sup></h3><p>${c.blurb}</p>
-              <span class="go">${I.arrow}</span></a>`;
-          }).join('')}
+    <section class="rit" id="rituals">
+      <div class="rit-pin" id="ritPin">
+        <div class="wrap rit-in">
+          <div class="sec-head rit-head"><div><p class="eyebrow" data-reveal>The edit</p><h2 class="h2" data-split>Shop by <span class="accent">ritual</span></h2></div>
+            <p class="lead" data-reveal style="max-width:30ch">Four small routines, each with a handful of things we genuinely rate.</p></div>
+          <div class="stack" id="stack">
+            ${CATEGORIES.map((c, i) => {
+              const ps = PRODUCTS.filter((p) => p.cat === c.id);
+              return `<a class="scard" href="#/shop?c=${c.id}" style="--tint:${c.tint}" data-i="${i}">
+                <div class="scard-text">
+                  <span class="scard-n num">${pad(i + 1)} <i></i> ${pad(CATEGORIES.length)}</span>
+                  <h3>${c.name}</h3>
+                  <p>${c.blurb}</p>
+                  <div class="scard-picks">${ps.slice(0, 3).map((p) => `<span>${img(p.images[0], '', '', '56px')}</span>`).join('')}<small>${ps.length} ${ps.length > 1 ? 'picks' : 'pick'}</small></div>
+                  <span class="scard-go">Shop ${c.name.toLowerCase()} ${I.arrow}</span>
+                </div>
+                <div class="scard-img">${img(c.img, c.name, '', '(max-width: 900px) 90vw, 50vw')}</div>
+                <span class="scard-shade" aria-hidden="true"></span>
+              </a>`;
+            }).join('')}
+            <div class="stack-count" id="stackCount">${CATEGORIES.map((c, i) => `<button type="button" data-i="${i}" aria-label="${c.name}">${pad(i + 1)}</button>`).join('')}</div>
+          </div>
         </div>
       </div>
-      <div class="ritual-float" id="rfloat" aria-hidden="true">${CATEGORIES.map((c) => `<img src="assets/img/${c.img}-sm.webp" data-k="${c.img}" alt="">`).join('')}</div>
     </section>
 
-    <section class="sec" style="padding-top:0">
+    <section class="sec best">
       <div class="wrap">
         <div class="sec-head"><div><p class="eyebrow" data-reveal>Most loved</p><h2 class="h2" data-split>On every <span class="accent">wishlist</span></h2></div>
           ${roll('View all picks', { href: '#/shop', arrow: true, cls: 'under', attrs: 'data-reveal' })}</div>
@@ -97,18 +116,18 @@ window.V = (() => {
           </div></div>
           <div>
             <div class="spot-head"><p class="eyebrow" data-reveal>The one everyone asks about</p><h2 class="h2" data-split>Tan Jai <span class="accent">Inhaler</span></h2></div>
-            <div class="chapter" data-tint="#BFE6D7" data-k="0" data-cap="The trio">
-              <span class="n">01</span><h3 data-split>One breath, <span class="accent">clear.</span></h3>
+            <div class="chapter" data-tint="#CFE3D7" data-k="0" data-cap="The trio">
+              <span class="n num">01</span><h3 data-split>One breath, <span class="accent">clear.</span></h3>
               <p data-reveal>Eucalyptus from Thailand. One slow breath and a stuffy nose lets go. Customers keep telling us it works on the first try.</p>
             </div>
-            <div class="chapter" data-tint="#D6CBF3" data-k="1" data-cap="Lilac">
-              <span class="n">02</span><h3 data-split>Made for <span class="accent">pockets.</span></h3>
+            <div class="chapter" data-tint="#DDD6EF" data-k="1" data-cap="Lilac">
+              <span class="n num">02</span><h3 data-split>Made for <span class="accent">pockets.</span></h3>
               <p data-reveal>Twin nozzles, a snap-on cap, and small enough for the tiniest bag. Used daily, one lasts around two to three months.</p>
             </div>
-            <div class="chapter" data-tint="#F4C6DA" data-k="2" data-cap="Rose · customer photo">
-              <span class="n">03</span><h3 data-split>Pick your <span class="accent">colour.</span></h3>
+            <div class="chapter" data-tint="#F0D2DB" data-k="2" data-cap="Rose · customer photo">
+              <span class="n num">03</span><h3 data-split>Pick your <span class="accent">colour.</span></h3>
               <div class="colorpick" data-reveal id="spotPick">${inh.option.values.map((v, i) => `<button class="${i === 0 ? 'on' : ''}" data-variant="${v.name}"><i style="background:${v.hex}"></i>${v.name}</button>`).join('')}</div>
-              <div data-reveal style="display:flex;align-items:center;gap:22px;margin-top:10px;flex-wrap:wrap">${btn(`Add to bag — ${UI.TK}${inh.price}`, { act: 'add-spot', attrs: `data-id="${inh.id}"` })}${roll('Details', { href: `#/p/${inh.id}`, cls: 'under' })}</div>
+              <div data-reveal style="display:flex;align-items:center;gap:24px;margin-top:10px;flex-wrap:wrap">${btn(`Add to bag — ${UI.TK}${inh.price}`, { act: 'add-spot', attrs: `data-id="${inh.id}"` })}${roll('Details', { href: `#/p/${inh.id}`, cls: 'under' })}</div>
             </div>
           </div>
         </div>
@@ -132,7 +151,7 @@ window.V = (() => {
 
     <section class="sec night" id="night">
       <div class="wrap night-grid">
-        <div class="night-media" data-reveal><div class="nm-in" data-img>${img(balm.images[0], balm.name, '', '(max-width:900px) 90vw, 520px')}</div><span class="nm-cap glass">Green Seven · Thailand</span></div>
+        <div class="night-media" data-reveal><div class="nm-in" data-img>${img(balm.images[0], balm.name, '', '(max-width:900px) 90vw, 520px')}</div><span class="nm-cap">Green Seven · Thailand</span></div>
         <div>
           <p class="eyebrow" data-reveal>After dark</p>
           <h2 class="h1" data-split>For <span class="accent">slower</span> nights.</h2>
@@ -142,18 +161,27 @@ window.V = (() => {
       </div>
     </section>
 
-    <section class="sec" id="how">
+    <section class="sec how" id="how">
       <div class="wrap">
         <div class="sec-head"><div><p class="eyebrow" data-reveal>How to order</p><h2 class="h2" data-split>Ordering, <span class="accent">simply.</span></h2></div>
           <p class="lead" data-reveal style="max-width:32ch">No account needed. Check out as a guest, or sign up with your email to keep track of every order.</p></div>
-        <div class="steps">
-          <div class="step" style="--c:#F8CDB6" data-reveal><span class="n">01</span><h3>Pick your favourites</h3><p>Add to your bag from any page, choose a colour or scent, and check out in under a minute.</p></div>
-          <div class="step" style="--c:#D6CBF3" data-reveal><span class="n">02</span><h3>Pay your way</h3><p>Pay cash when it arrives, or pay now with bKash Send Money and add your TrxID.</p>
-            <div class="tags"><span class="tagp">Cash on delivery</span><span class="tagp bk">bKash</span></div></div>
-          <div class="step" style="--c:#BFE6D7" data-reveal><span class="n">03</span><h3>At your door</h3><p>We call to confirm, pack it with care, and send it your way.</p>
-            <div class="tags"><span class="tagp">Inside Dhaka ${UI.TK}${STORE.delivery.inside.fee}</span><span class="tagp">Outside Dhaka ${UI.TK}${STORE.delivery.outside.fee}</span></div></div>
-        </div>
-        <div class="order-alt" data-reveal><p>Prefer to order in chat? We’re on Messenger.</p>${btn('Message LiXia', { href: STORE.messenger, attrs: 'target="_blank" rel="noopener"' })}</div>
+        <ol class="steps">
+          <li class="step" data-reveal><span class="n num">01</span><h3>Pick your favourites</h3><p>Add to your bag from any page, choose a colour or scent, and check out in under a minute.</p></li>
+          <li class="step" data-reveal><span class="n num">02</span><h3>Pay your way</h3><p>Pay cash when it arrives, or pay now with bKash Send Money and add your TrxID.</p>
+            <div class="tags"><span class="tagp">Cash on delivery</span><span class="tagp bk">bKash</span></div></li>
+          <li class="step" data-reveal><span class="n num">03</span><h3>At your door</h3><p>We call to confirm, pack it with care, and send it your way.</p>
+            <div class="tags"><span class="tagp">Inside Dhaka ${UI.TK}${STORE.delivery.inside.fee}</span><span class="tagp">Outside Dhaka ${UI.TK}${STORE.delivery.outside.fee}</span></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="fly" id="fly">
+      <div class="fly-field" id="flyField" aria-hidden="true">${flyImgs.map((k) => `<div class="fly-card"><img src="assets/img/${k}-sm.webp" alt="" loading="lazy" decoding="async"></div>`).join('')}</div>
+      <div class="fly-content">
+        <p class="eyebrow" data-reveal>Rather chat?</p>
+        <h2 class="h1" data-split>Order on <span class="accent">Messenger,</span> in your own words.</h2>
+        <p class="lead" data-reveal>Send a product name or a screenshot and we’ll take it from there. Same prices, same delivery.</p>
+        <div class="hero-ctas" data-reveal>${btn('Message LiXia', { href: STORE.messenger, attrs: 'target="_blank" rel="noopener"' })}${roll('Call ' + STORE.phone, { href: 'tel:+88' + STORE.phone.replace('-', ''), cls: 'under', stagger: false })}</div>
       </div>
     </section>`;
   }

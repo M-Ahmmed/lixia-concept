@@ -40,7 +40,7 @@ window.UI = (() => {
   /* Split button: rolling label + arrow block that swaps on hover, fill sweeps up */
   const btn = (label, { href, cls = '', act = '', attrs = '', type = 'button', icon = 'arrow' } = {}) => {
     const ic = I[icon] || I.arrow;
-    const inner = `<span class="b-in"><span class="b-l"><span class="b-t">${label}</span></span><i class="spin"></i></span><span class="b-ic" aria-hidden="true">${ic}${ic}</span>`;
+    const inner = `<span class="b-in"><span class="b-l"><span class="b-t">${label}</span></span><span class="b-ar" aria-hidden="true">${ic}${ic}</span><i class="spin"></i></span>`;
     return href ? `<a class="btn ${cls}" href="${href}" ${attrs}>${inner}</a>` : `<button type="${type}" class="btn ${cls}" ${act ? `data-act="${act}"` : ''} ${attrs}>${inner}</button>`;
   };
   /* Rolling text link (reference: button-01), optional per-char stagger */
