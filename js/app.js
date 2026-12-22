@@ -8,6 +8,8 @@ window.App = (() => {
 
   const state = { path: null, first: true, intro: html.classList.contains('pre-on'), introDone: !html.classList.contains('pre-on') };
   let ctx = null;
+  let held = null; // tweens built behind the intro, played the moment it lifts
+  const afterIntro = [];
   let cleanups = [];
   const later = (fn) => cleanups.push(fn);
 
@@ -58,8 +60,8 @@ window.App = (() => {
      into the header while the colours peel away to the page.
      ===================================================== */
   function intro() {
-    App.lenis?.stop();
-    html.style.overflow = 'hidden';
+    // Lenis's stopped state locks scrolling with a class; toggling inline overflow would re-flow the page mid-flight
+    if (App.lenis) App.lenis.stop(); else html.style.overflow = 'hidden';
     const pre = $('#pre'), logo = $('#preLogo'), tag = $('#preTag');
     logo.innerHTML = LOGO.lockup('', { mono: true });
     // rose-gold shimmer, masked to the exact logo shape
@@ -69,6 +71,7 @@ window.App = (() => {
     sheen.style.webkitMaskImage = sheen.style.maskImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(shape)}")`;
     logo.appendChild(sheen);
     tag.innerHTML = [...tag.textContent.trim()].map((c) => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+    tag.style.visibility = 'visible';
 
     const panels = $$('#prePanels i');
     const q = (sel) => logo.querySelector(sel);
@@ -77,8 +80,8 @@ window.App = (() => {
     const L = 0.4; // logo starts while the last colours are still sweeping
     gsap.set([petals, ...letters], { transformOrigin: '50% 100%' });
     gsap.set([spark, drop], { transformOrigin: '50% 50%' });
-    gsap.timeline({ defaults: { ease: 'expo.out' } })
-      .set([petals, spark, drop, x, ...letters], { opacity: 0 })
+    gsap.set([petals, spark, drop, x, ...letters], { opacity: 0 });
+    const tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } })
       .fromTo(panels, { scaleY: 0 }, { scaleY: 1, duration: 0.7, ease: 'expo.inOut', stagger: 0.07 }, 0)
       .fromTo(petals, { opacity: 0, scaleX: 0.5, scaleY: 0.25, y: 50, clipPath: 'inset(0% 50% 0% 50%)' },
         { opacity: 1, scaleX: 1, scaleY: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: 1.05 }, L)
@@ -89,24 +92,45 @@ window.App = (() => {
       .to(tag.children, { opacity: 1, y: 0, duration: 0.55, stagger: 0.018, ease: 'power2.out' }, L + 0.66)
       .fromTo(sheen.firstChild, { xPercent: -110 }, { xPercent: 110, duration: 0.95, ease: 'power2.inOut' }, L + 0.98);
 
-    // leave once the shimmer has started and the first photo is ready (never longer than ~3.3s)
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
     const firstImg = new Promise((res) => {
-      const im = $('#app img');
+      const im = $('#app img:not([loading="lazy"])'); // the first photo the eye lands on
       if (!im || (im.complete && im.naturalWidth)) return res();
       im.addEventListener('load', res, { once: true });
       im.addEventListener('error', res, { once: true });
     });
-    Promise.all([wait(2150), Promise.race([firstImg, wait(3300)])]).then(leave);
+    // all the heavy work happens now, behind a still screen: split the headline, build the
+    // page's entrance, measure pins. Nothing has to be computed once the motion starts.
+    reveal($('#app'), true);
+    Promise.race([document.fonts.ready, wait(900)])
+      .then(frame).then(() => { ScrollTrigger.refresh(); return frame(); }).then(frame)
+      // start on the browser's first quiet moment so the very first frames are smooth
+      .then(() => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 450 }) : setTimeout(r, 60))))
+      .then(frame)
+      .then(() => {
+        tl.play();
+        // leave once the shimmer has crossed and the first photo is ready (never longer than ~3.4s)
+        return Promise.all([wait(2420), Promise.race([firstImg, wait(3400)])]);
+      })
+      .then(leave);
 
     function leave() {
+      // unlock scrolling while everything is still (it re-flows the page once), then fly two frames later
+      if (App.lenis) App.lenis.start(); else html.style.overflow = '';
+      frame().then(frame).then(fly);
+    }
+    function fly() {
       const hl = $('#hdrLogo'), a = logo.getBoundingClientRect(), b = hl.getBoundingClientRect();
+      sheen.remove();
+      const to = getComputedStyle(hl).color, move = {
+        x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2),
+        scale: b.width / a.width, duration: 1.1, ease: 'expo.inOut',
+      };
+      if (to !== getComputedStyle(logo).color) move.color = to;
       gsap.timeline()
         .to(tag, { opacity: 0, y: -8, duration: 0.35, ease: 'power2.in' }, 0)
-        .to(logo, {
-          x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2),
-          scale: b.width / a.width, color: getComputedStyle(hl).color, duration: 1.05, ease: 'expo.inOut',
-        }, 0.05)
+        .to(logo, move, 0.05)
         .set(pre, { backgroundColor: 'transparent' }, 0.1)
         .to([...panels].reverse(), { scaleY: 0, transformOrigin: '50% 0%', duration: 0.85, ease: 'expo.inOut', stagger: 0.06 }, 0.1)
         .add(finishIntro, 0.4)
@@ -133,11 +157,9 @@ window.App = (() => {
 
   function finishIntro() {
     state.introDone = true;
-    html.style.overflow = '';
-    App.lenis?.start();
-    reveal($('#app'));
-    // the page was measured while scrolling was locked: re-measure pins and triggers
-    if (hasGsap) requestAnimationFrame(() => ScrollTrigger.refresh());
+    (held || []).forEach((t) => t.play());
+    held = null;
+    afterIntro.splice(0).forEach((f) => f());
   }
 
   /* =====================================================
@@ -220,25 +242,42 @@ window.App = (() => {
   /* =====================================================
      Scroll reveals
      ===================================================== */
-  function reveal(root) {
+  function reveal(root, hold) {
     if (!hasGsap || reduced) { $$('[data-reveal],[data-img]', root).forEach((e) => { e.style.opacity = 1; e.style.transform = 'none'; e.style.clipPath = 'none'; }); $$('[data-split]', root).forEach(UI.split); $$('.wi, .ci', root).forEach((w) => (w.style.transform = 'none')); return; }
+    if (hold) held = [];
+    // on screen behind the intro: build now, paused, and play when it lifts; otherwise play on scroll
+    const tw = (el, targets, from, to, trig) => {
+      if (held && el.getBoundingClientRect().top < innerHeight) held.push(gsap.fromTo(targets, from, { ...to, paused: true }));
+      else gsap.fromTo(targets, from, { ...to, scrollTrigger: trig });
+    };
     ctx?.add(() => {
       $$('[data-split]', root).forEach((el) => {
         UI.split(el);
         const chars = el.dataset.split === 'chars';
         const st = { trigger: el, start: 'top 90%', once: true };
-        if (chars) gsap.fromTo($$('.ci', el), { yPercent: 115, y: 0, rotate: 7, opacity: 0, filter: 'blur(8px)' }, { yPercent: 0, y: 0, rotate: 0, opacity: 1, filter: 'blur(0px)', duration: 1.2, ease: 'expo.out', stagger: 0.022, clearProps: 'filter', scrollTrigger: st });
-        else gsap.fromTo($$('.wi', el), { yPercent: 115, y: 0, opacity: 0 }, { yPercent: 0, y: 0, opacity: 1, duration: 1.3, ease: 'expo.out', stagger: 0.07, scrollTrigger: st });
-        $$('.scribble path', el).forEach((path, k) => gsap.fromTo(path, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', delay: 0.75 + k * 0.25, scrollTrigger: st }));
+        if (chars) tw(el, $$('.ci', el), { yPercent: 118, y: 0, rotate: 8, opacity: 0 }, { yPercent: 0, y: 0, rotate: 0, opacity: 1, duration: 1.25, ease: 'expo.out', stagger: 0.024 }, st);
+        else tw(el, $$('.wi', el), { yPercent: 115, y: 0, opacity: 0 }, { yPercent: 0, y: 0, opacity: 1, duration: 1.3, ease: 'expo.out', stagger: 0.07 }, st);
+        $$('.scribble path', el).forEach((path, k) => tw(el, path, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', delay: 0.8 + k * 0.25 }, st));
       });
       ScrollTrigger.batch($$('[data-reveal]', root), {
         start: 'top 92%', once: true,
-        onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, overwrite: true }),
+        onEnter: (els) => {
+          // frosted chips over a photo wait for it to settle: blurring a moving photo costs frames
+          const late = els.filter((e) => e.closest('.stage')), first = els.filter((e) => !late.includes(e));
+          [[first, 0], [late, 0.8]].forEach(([g, delay]) => {
+            if (!g.length) return;
+            const t = gsap.fromTo(g, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, delay, overwrite: true, paused: !!held });
+            held?.push(t);
+          });
+        },
       });
       $$('[data-img]', root).forEach((el) => {
         const im = el.querySelector('[data-zoom]') || el.querySelector('img');
-        gsap.fromTo(el, { clipPath: 'inset(100% 0% 0% 0% round 16px)' }, { clipPath: 'inset(0% 0% 0% 0% round 16px)', duration: 1.4, ease: 'expo.inOut', scrollTrigger: { trigger: el, start: 'top 88%', once: true }, onComplete: () => (el.style.clipPath = 'none') });
-        if (im) gsap.fromTo(im, { scale: 1.25 }, { scale: 1, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
+        const st = { trigger: el, start: 'top 88%', once: true };
+        // behind the intro the colour panels already uncover it: only the photo settles
+        if (held && el.getBoundingClientRect().top < innerHeight) el.style.clipPath = 'none';
+        else gsap.fromTo(el, { clipPath: 'inset(100% 0% 0% 0% round 16px)' }, { clipPath: 'inset(0% 0% 0% 0% round 16px)', duration: 1.4, ease: 'expo.inOut', scrollTrigger: st, onComplete: () => (el.style.clipPath = 'none') });
+        if (im) tw(el, im, { scale: 1.25 }, { scale: 1, duration: 1.8, ease: 'expo.out' }, st);
       });
     });
     requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -357,7 +396,8 @@ window.App = (() => {
     function restart() {
       tw?.kill();
       if (!hasGsap || reduced) return;
-      tw = gsap.fromTo('#csBar', { scaleX: 0 }, { scaleX: 1, duration: 5.5, ease: 'none', paused: !vis || hover, delay: state.introDone ? 0 : 3.4, onComplete: () => slideTo(cur + 1, 1) });
+      if (!state.introDone) { afterIntro.push(restart); return; }
+      tw = gsap.fromTo('#csBar', { scaleX: 0 }, { scaleX: 1, duration: 5.5, ease: 'none', paused: !vis || hover, delay: 0.6, onComplete: () => slideTo(cur + 1, 1) });
     }
     const stage = $('#stage');
     stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; tw?.pause(); } });

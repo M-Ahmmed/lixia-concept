@@ -89,7 +89,8 @@
 
 /* ---------- reset ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); }
+/* html clips too, so body's clip stays on body: nothing can ever widen the page on a phone */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); overflow-x: clip; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: clip; }
@@ -374,8 +375,9 @@ html.js:not(.reduced) .scribble path { stroke-dashoffset: 1; }
 .pre-logo .logo-lockup { width: 100%; height: auto; overflow: visible; }
 .pre-sheen { position: absolute; inset: 0; overflow: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .pre-sheen i { position: absolute; inset: -20% 0; background: linear-gradient(100deg, transparent 34%, rgba(241, 211, 199, .9) 46%, #E9C4B6 50%, rgba(195, 137, 120, .85) 55%, transparent 66%); transform: translateX(-110%); }
-.pre-tag { position: absolute; left: 0; right: 0; top: calc(50% + min(64vw, 440px) * .172 + 30px); text-align: center; font: 500 11px/1 var(--f-ui); letter-spacing: .38em; text-transform: uppercase; color: var(--text-2); }
+.pre-tag { visibility: hidden; position: absolute; left: 0; right: 0; top: calc(50% + min(64vw, 440px) * .172 + 30px); text-align: center; font: 500 11px/1 var(--f-ui); letter-spacing: .38em; text-transform: uppercase; color: var(--text-2); }
 .pre-tag span { display: inline-block; opacity: 0; transform: translateY(6px); }
+html.pre-on { scrollbar-gutter: stable; }
 html.pre-on #hdrLogo { visibility: hidden; }
 html.no-js .pre, html.pre-skip .pre { display: none; }
 
@@ -456,7 +458,7 @@ html.reduced [data-img] { clip-path: none !important; }
    HOME — hero + curtain slider
    ========================================================= */
 .hero { position: relative; isolation: isolate; padding: clamp(8px, 1.6vw, 24px) 0 clamp(10px, 2vw, 30px); transition: --glow 1.4s var(--ease); }
-.hero::before { content: ''; position: absolute; z-index: -1; right: -12%; top: -18%; width: 70%; height: 130%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: .75; pointer-events: none; }
+.hero::before { content: ''; position: absolute; z-index: -1; right: 0; top: -18%; width: 64%; height: 130%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: .75; pointer-events: none; }
 [data-theme="dark"] .hero::before { opacity: .16; }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); gap: clamp(24px, 4vw, 64px); align-items: stretch; }
 .hero-copy { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: clamp(10px, 3vw, 40px) 0; }
@@ -691,7 +693,13 @@ html.reduced [data-img] { clip-path: none !important; }
 .opt.on { background: var(--btn); color: var(--btn-fg); box-shadow: none; }
 .opt small { color: inherit; opacity: .6; font-weight: 400; }
 .buy-row { display: flex; gap: 8px; align-items: center; }
-.buy-row .btn { flex: 1; }
+.buy-row .btn { flex: 1; min-width: 0; }
+@media (max-width: 360px) {
+  .buy-row .btn { padding: 0 14px; }
+  .buy-row .btn .b-ar { display: none; }
+  .qty.lg button { width: 40px; }
+  .buy-row .wish-btn { width: 48px; flex-shrink: 0; }
+}
 .buy-row .wish-btn { width: 52px; height: 52px; background: rgba(255, 255, 255, .6); box-shadow: 0 0 0 1px var(--line-2) inset; }
 [data-theme="dark"] .buy-row .wish-btn { background: rgba(255, 255, 255, .05); }
 .buy-now { display: flex; justify-content: center; margin-top: 16px; }
