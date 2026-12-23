@@ -25,32 +25,58 @@ window.V = (() => {
     </article>`;
   }
 
-  /* ---------- HOME: one headline, the most loved picks, how you pay ---------- */
+  /* ---------- HOME: headline + product slider · ordering · kind words ---------- */
   function home() {
-    const picks = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm'].map(Store.byId);
+    const slides = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm'].map(Store.byId);
+    const s0 = slides[0];
     const { inside, outside } = STORE.delivery;
     return `
-    <section class="mh">
-      <div class="wrap mh-grid">
-        <div class="mh-copy">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-copy">
           <h1 class="display" data-split>Little luxuries, picked for <span class="accent">you.</span></h1>
           <p class="lead" data-reveal>Thai wellness and body care, checked by hand in Dhaka and delivered across Bangladesh.</p>
-          <div data-reveal>${btn('Shop all', { href: '#/shop' })}</div>
+          <div class="hero-ctas" data-reveal>${btn('Shop all', { href: '#/shop' })}${roll('Read reviews', { href: '#/?s=reviews', cls: 'under' })}</div>
         </div>
-        <a class="mh-img" href="#/p/tan-jai-inhaler" data-img aria-label="Tan Jai Inhaler">${img('inhaler-trio', 'Tan Jai inhalers in mint, lilac and rose', '', '(max-width: 900px) 100vw, 44vw', true)}</a>
+        <div class="hero-media">
+          <div class="stage" id="stage" data-img>
+            <div class="cs" id="cs" data-zoom data-ids="${slides.map((p) => p.id).join(',')}" aria-roledescription="carousel" aria-label="Featured products">
+              <img class="cs-base" id="csBase" src="assets/img/${s0.images[0]}.webp" alt="" fetchpriority="high" decoding="async">
+              <div class="cs-cols" id="csCols"></div>
+            </div>
+          </div>
+          <div class="cs-cap" data-reveal>
+            <div class="cs-row">
+              <a class="cs-name" id="csLink" href="#/p/${s0.id}"><h3 class="cs-line"><span id="csTitle">${esc(s0.short)}</span></h3><span class="cs-line"><span id="csPrice">${money(s0.price)}</span></span></a>
+              <div class="cs-ctrl"><button class="cs-arrow" data-act="cs-prev" aria-label="Previous product">${I.arrowL}</button><span class="num"><span class="cs-line"><span id="csN">01</span></span> / ${pad(slides.length)}</span><button class="cs-arrow" data-act="cs-next" aria-label="Next product">${I.arrow}</button><button class="cs-add" id="csAdd" data-act="add" data-id="${s0.id}">Add ${I.plus}</button></div>
+            </div>
+            <span class="cs-bar"><i id="csBar"></i></span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="sec mp">
+    <section class="how" id="how">
       <div class="wrap">
-        <div class="m-head" data-reveal><h2>Most loved</h2>${roll('View all', { href: '#/shop', cls: 'under', arrow: true })}</div>
-        <div class="grid">${picks.map((p) => card(p)).join('')}</div>
+        <div class="m-head"><h2 data-split>Ordering, simply.</h2><p data-reveal>No account needed. Check out as a guest, or sign up with your email to keep track of every order.</p></div>
+        <div class="how-grid">
+          <div class="how-item" data-reveal><span class="num">01</span><h3>Cash on delivery</h3><p>Pay in cash when your order reaches your door, anywhere in Bangladesh.</p></div>
+          <div class="how-item" data-reveal><span class="num">02</span><h3>Or pay with bKash</h3><p>Send Money to <b>${esc(STORE.bkash)}</b>, then add your TrxID at checkout.</p></div>
+          <div class="how-item" data-reveal><span class="num">03</span><h3>Delivery</h3><p>Inside Dhaka <b>${UI.TK}${inside.fee}</b>, outside Dhaka <b>${UI.TK}${outside.fee}</b>. We call to confirm before we send it.</p></div>
+          <div class="how-item" data-reveal><span class="num">04</span><h3>Rather chat?</h3><p>Send a product name or a screenshot on Messenger and we’ll take it from there.</p>${roll('Message LiXia', { href: STORE.messenger, cls: 'under', arrow: true, attrs: 'target="_blank" rel="noopener"' })}</div>
+        </div>
       </div>
     </section>
 
-
-    <section class="mn" id="how">
-      <div class="wrap"><p data-reveal><span>Cash on delivery</span><span>bKash</span><span>Inside Dhaka ${UI.TK}${inside.fee} · Outside ${UI.TK}${outside.fee}</span><span>${roll('Order on Messenger', { href: STORE.messenger, stagger: false, attrs: 'target="_blank" rel="noopener"' })}</span></p></div>
+    <section class="kw" id="reviews">
+      <div class="wrap">
+        <div class="m-head"><h2 data-split>Kind words</h2>
+          <div class="kw-nav" data-reveal><button class="cs-arrow" data-act="rv-prev" aria-label="Previous review">${I.arrowL}</button><span class="num" id="kwCt">01 / ${pad(REVIEWS.length)}</span><button class="cs-arrow" data-act="rv-next" aria-label="Next review">${I.arrow}</button>${roll('Write a review', { act: 'review-any', cls: 'under' })}</div></div>
+        <div class="kw-body" id="kw" data-reveal>
+          <div class="kw-img kw-fade" id="kwImg"></div>
+          <div class="kw-fade" id="kwText"></div>
+        </div>
+      </div>
     </section>`;
   }
 
@@ -292,6 +318,15 @@ window.V = (() => {
     return `<div class="wrap nf"><div>${LOGO.icon()}<h1 class="h2" style="margin:20px 0 12px">This page wandered <span class="accent">off.</span></h1><p class="lead" style="margin:0 auto 28px">Let’s get you back to the good stuff.</p>${btn('Back home', { href: '#/' })}</div></div>`;
   }
 
+  function reviewModal() {
+    return `<form id="rmForm" novalidate><p class="eyebrow">Write a review</p><h2 class="h3" style="margin:14px 0 20px">Tell us what you <span class="accent">loved.</span></h2>
+      <div class="field sel"><select id="rmP">${PRODUCTS.map((p) => `<option value="${p.id}">${esc(p.short)}</option>`).join('')}</select><label>Product</label></div>
+      <div class="rate" id="rate">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">${I.star}</button>`).join('')}</div>
+      <div class="field"><input id="rn" placeholder=" " value="${esc(Store.user()?.name || '')}"><label for="rn">Your name</label><p class="msg">Please add your name.</p></div>
+      <div class="field"><textarea id="rt" placeholder=" "></textarea><label for="rt">Your review — বাংলায় লিখতে পারেন</label><p class="msg">A few words, please.</p></div>
+      ${btn('Post review', { type: 'submit', cls: 'full' })}</form>`;
+  }
+
   function footer() {
     return `<footer class="foot"><div class="wrap">
       <div class="foot-top">
@@ -305,5 +340,5 @@ window.V = (() => {
     </div></footer>`;
   }
 
-  return { card, home, shop, product, reviewCards, bagBody, bagFoot, checkout, order, auth, account, wishlist, notFound, footer };
+  return { card, home, shop, product, reviewCards, bagBody, bagFoot, checkout, order, auth, account, wishlist, notFound, reviewModal, footer };
 })();

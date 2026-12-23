@@ -9,6 +9,7 @@ window.App = (() => {
   const state = { path: null, first: true, intro: html.classList.contains('pre-on'), introDone: !html.classList.contains('pre-on') };
   let ctx = null;
   let held = null; // tweens built behind the intro, played the moment it lifts
+  const afterIntro = []; // things that should only start once the intro has lifted
   let cleanups = [];
   const later = (fn) => cleanups.push(fn);
 
@@ -158,6 +159,7 @@ window.App = (() => {
     state.introDone = true;
     (held || []).forEach((t) => t.play());
     held = null;
+    afterIntro.splice(0).forEach((f) => f());
   }
 
   /* =====================================================
@@ -220,7 +222,7 @@ window.App = (() => {
     $('#hdr').classList.remove('hide');
 
     ctx = hasGsap ? gsap.context(() => {}, app) : null;
-    const init = { shop: () => initShop(r.q), p: () => initProduct(Store.byId(seg[1])), checkout: initCheckout, order: initOrder, account: initAccount };
+    const init = { home: initHome, shop: () => initShop(r.q), p: () => initProduct(Store.byId(seg[1])), checkout: initCheckout, order: initOrder, account: initAccount };
     (init[page] || (() => {}))();
 
     if (state.introDone) reveal(app);
@@ -302,6 +304,121 @@ window.App = (() => {
   /* =====================================================
      HOME
      ===================================================== */
+  function initHome() {
+    initSlider();
+    initReviews();
+  }
+
+  /* hero curtain slider — the outgoing photo is cut into twelve columns that
+     wipe away one after another, revealing the next photo settling beneath */
+  function initSlider() {
+    const cs = $('#cs'); if (!cs) return;
+    const P = cs.dataset.ids.split(',').map(Store.byId), N = P.length, C = 12;
+    const big = innerWidth * Math.min(devicePixelRatio || 1, 2) > 800;
+    const src = (p) => `assets/img/${p.images[0]}${big ? '' : '-sm'}.webp`;
+    P.forEach((p) => { const im = new Image(); im.src = src(p); });
+    const base = $('#csBase'), colsEl = $('#csCols');
+    base.src = src(P[0]);
+    colsEl.innerHTML = Array.from({ length: C }, () => `<div class="cs-col"><img alt="" decoding="async" src="${src(P[0])}"></div>`).join('');
+    const cols = $$('.cs-col', colsEl), cimgs = cols.map((c) => c.firstChild);
+    const layout = () => {
+      const W = cs.clientWidth, H = cs.clientHeight, w = W / C;
+      cols.forEach((c, i) => { c.style.left = (i * w) + 'px'; c.style.width = (w + 1) + 'px'; Object.assign(cimgs[i].style, { width: W + 'px', height: H + 'px', left: (-i * w) + 'px' }); });
+    };
+    layout();
+    const ro = new ResizeObserver(layout); ro.observe(cs); later(() => ro.disconnect());
+    const rollTo = (el, html, dir) => {
+      if (!hasGsap || reduced) { el.innerHTML = html; return; }
+      gsap.to(el, { yPercent: -110 * dir, duration: 0.32, ease: 'power2.in', overwrite: true, onComplete: () => { el.innerHTML = html; gsap.fromTo(el, { yPercent: 110 * dir }, { yPercent: 0, duration: 0.7, ease: 'expo.out' }); } });
+    };
+    let cur = 0, busy = false;
+    const caption = (k, dir) => {
+      const p = P[k];
+      rollTo($('#csN'), String(k + 1).padStart(2, '0'), dir);
+      rollTo($('#csTitle'), UI.esc(p.short), dir);
+      setTimeout(() => rollTo($('#csPrice'), UI.money(p.price), dir), 60);
+      $('#csAdd').dataset.id = p.id;
+      $('#csLink').href = '#/p/' + p.id;
+    };
+    function slideTo(k, dir = 1) {
+      if (busy || !hasGsap) return;
+      const next = (k + N) % N; if (next === cur) return;
+      busy = true;
+      base.src = src(P[next]);
+      caption(next, dir);
+      const order = dir > 0 ? cols : [...cols].reverse();
+      gsap.set(cols, { clipPath: 'inset(0% 0% 0% 0%)' });
+      gsap.timeline({ onComplete: () => { cimgs.forEach((im) => { im.src = src(P[next]); }); cur = next; busy = false; requestAnimationFrame(() => gsap.set(cols, { clipPath: 'inset(0% 0% 0% 0%)' })); } })
+        .fromTo(base, { scale: 1.1 }, { scale: 1, duration: 1.6, ease: 'expo.out' }, 0)
+        .to(order, { clipPath: dir > 0 ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)', duration: 0.95, ease: 'power3.inOut', stagger: 0.045 }, 0);
+      restart();
+    }
+    // autoplay with a thin progress line
+    let tw = null, vis = true, hover = false;
+    function restart() {
+      tw?.kill();
+      if (!hasGsap || reduced) return;
+      if (!state.introDone) { afterIntro.push(restart); return; }
+      tw = gsap.fromTo('#csBar', { scaleX: 0 }, { scaleX: 1, duration: 5.5, ease: 'none', paused: !vis || hover, delay: 0.6, onComplete: () => slideTo(cur + 1, 1) });
+    }
+    const stage = $('#stage');
+    stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; tw?.pause(); } });
+    stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = false; vis && tw?.play(); } });
+    if (hasGsap) ctx.add(() => ScrollTrigger.create({ trigger: stage, start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis = s.isActive; vis && !hover ? tw?.play() : tw?.pause(); } }));
+    restart(); later(() => tw?.kill());
+    // drag / swipe, tap opens the product
+    let sx = 0, sy = 0, dx = 0, down = false, moved = false;
+    cs.addEventListener('pointerdown', (e) => { down = true; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; });
+    cs.addEventListener('pointermove', (e) => { if (!down) return; dx = e.clientX - sx; if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - sy)) moved = true; });
+    const end = () => { if (!down) return; down = false; if (moved && Math.abs(dx) > 50) slideTo(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); };
+    cs.addEventListener('pointerup', end); cs.addEventListener('pointercancel', end);
+    cs.addEventListener('click', () => { if (!moved) go('#/p/' + P[cur].id); });
+    // arrow keys while the hero is on screen
+    const key = (e) => {
+      if (!vis || /input|textarea|select/i.test(document.activeElement.tagName) || document.querySelector('.drawer.open, .search.open, .modal.open, .mmenu.open')) return;
+      if (e.key === 'ArrowRight') slideTo(cur + 1, 1); else if (e.key === 'ArrowLeft') slideTo(cur - 1, -1);
+    };
+    document.addEventListener('keydown', key); later(() => document.removeEventListener('keydown', key));
+    cs.next = () => slideTo(cur + 1, 1); cs.prev = () => slideTo(cur - 1, -1);
+  }
+
+  /* kind words — one real customer at a time: their photo and their words */
+  function initReviews() {
+    const kw = $('#kw'); if (!kw) return;
+    const R = REVIEWS, N = R.length, imgEl = $('#kwImg'), textEl = $('#kwText');
+    const pad = (n) => String(n).padStart(2, '0');
+    const prod = (r) => (r.product ? Store.byId(r.product)?.short : '');
+    const render = (r) => {
+      imgEl.classList.toggle('none', !r.img);
+      imgEl.innerHTML = r.img ? UI.img(r.img, 'Customer photo', '', '(max-width: 900px) 62vw, 30vw') : LOGO.icon();
+      const who = `<p class="kw-who"><b>${UI.esc(r.name)}</b>${UI.esc(r.via)}${prod(r) ? ' · ' + UI.esc(prod(r)) : ''}</p>`;
+      textEl.innerHTML = r.photoOnly
+        ? `<p class="kw-q">${UI.esc(r.caption)}.</p><p class="kw-en">A photo a customer sent us after unboxing.</p>${who}`
+        : `<p class="kw-q" ${r.lang === 'bn' ? 'lang="bn"' : ''}>${r.lang === 'bn' ? '' : '“'}${UI.esc(r.quote)}${r.lang === 'bn' ? '' : '”'}</p>${r.en ? `<p class="kw-en">${UI.esc(r.en)}</p>` : ''}${who}`;
+      $('#kwCt').textContent = `${pad(a + 1)} / ${pad(N)}`;
+    };
+    let a = 0, t = null, vis = false;
+    const to = (i) => {
+      a = (i + N) % N;
+      if (reduced) { render(R[a]); return; }
+      [imgEl, textEl].forEach((el) => el.classList.add('out'));
+      clearTimeout(kw._t);
+      kw._t = setTimeout(() => { render(R[a]); [imgEl, textEl].forEach((el) => el.classList.remove('out')); }, 420);
+      restart();
+    };
+    render(R[0]);
+    imgEl.addEventListener('click', () => R[a].img && UI.lightbox(R[a].img));
+    kw.next = () => to(a + 1); kw.prev = () => to(a - 1);
+    let sx = null;
+    kw.addEventListener('pointerdown', (e) => { sx = e.clientX; });
+    kw.addEventListener('pointerup', (e) => { if (sx === null) return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 50) (d < 0 ? kw.next : kw.prev)(); });
+    // turns slowly by itself while on screen
+    const restart = () => { clearInterval(t); if (!reduced) t = setInterval(() => vis && !document.hidden && to(a + 1), 7000); };
+    if (hasGsap) ctx.add(() => ScrollTrigger.create({ trigger: kw, start: 'top bottom', end: 'bottom top', onToggle: (s) => (vis = s.isActive) }));
+    restart();
+    later(() => { clearInterval(t); clearTimeout(kw._t); });
+  }
+
   /* =====================================================
      SHOP — filters with FLIP
      ===================================================== */
@@ -571,6 +688,11 @@ window.App = (() => {
           break;
         }
         case 'add-pdp': { const s = App.pdp.get(); addProduct(id, s.variant, s.qty, s.from); break; }
+        case 'cs-next': $('#cs')?.next(); break;
+        case 'cs-prev': $('#cs')?.prev(); break;
+        case 'rv-next': $('#kw')?.next(); break;
+        case 'rv-prev': $('#kw')?.prev(); break;
+        case 'review-any': UI.modal(V.reviewModal()); bindReviewForm($('#rmForm'), null, (pid) => { UI.close(); UI.toast('Thank you, your review is live', { link: ['See it', '#/p/' + pid] }); }); break;
         case 'buy-now': { const s = App.pdp.get(); Store.addToCart(id, s.variant, s.qty); go('#/checkout'); break; }
         case 'wish': {
           e.preventDefault();
