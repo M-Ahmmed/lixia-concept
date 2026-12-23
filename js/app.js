@@ -306,7 +306,6 @@ window.App = (() => {
      ===================================================== */
   function initHome() {
     initSlider();
-    initReviews();
   }
 
   /* hero curtain slider — the outgoing photo is cut into twelve columns that
@@ -334,7 +333,7 @@ window.App = (() => {
     let cur = 0, busy = false;
     const caption = (k, dir) => {
       const p = P[k];
-      rollTo($('#csN'), String(k + 1).padStart(2, '0'), dir);
+      $$('#csIdx button').forEach((b, i) => b.classList.toggle('on', i === k));
       rollTo($('#csTitle'), UI.esc(p.short), dir);
       setTimeout(() => rollTo($('#csPrice'), UI.money(p.price), dir), 60);
       $('#csAdd').dataset.id = p.id;
@@ -353,13 +352,14 @@ window.App = (() => {
         .to(order, { clipPath: dir > 0 ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)', duration: 0.95, ease: 'power3.inOut', stagger: 0.045 }, 0);
       restart();
     }
-    // autoplay with a thin progress line
+    // turns by itself every few seconds; pauses while hovered or off screen
     let tw = null, vis = true, hover = false;
     function restart() {
       tw?.kill();
       if (!hasGsap || reduced) return;
       if (!state.introDone) { afterIntro.push(restart); return; }
-      tw = gsap.fromTo('#csBar', { scaleX: 0 }, { scaleX: 1, duration: 5.5, ease: 'none', paused: !vis || hover, delay: 0.6, onComplete: () => slideTo(cur + 1, 1) });
+      tw = gsap.delayedCall(6, () => slideTo(cur + 1, 1));
+      if (!vis || hover) tw.pause();
     }
     const stage = $('#stage');
     stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; tw?.pause(); } });
@@ -380,43 +380,7 @@ window.App = (() => {
     };
     document.addEventListener('keydown', key); later(() => document.removeEventListener('keydown', key));
     cs.next = () => slideTo(cur + 1, 1); cs.prev = () => slideTo(cur - 1, -1);
-  }
-
-  /* kind words — one real customer at a time: their photo and their words */
-  function initReviews() {
-    const kw = $('#kw'); if (!kw) return;
-    const R = REVIEWS, N = R.length, imgEl = $('#kwImg'), textEl = $('#kwText');
-    const pad = (n) => String(n).padStart(2, '0');
-    const prod = (r) => (r.product ? Store.byId(r.product)?.short : '');
-    const render = (r) => {
-      imgEl.classList.toggle('none', !r.img);
-      imgEl.innerHTML = r.img ? UI.img(r.img, 'Customer photo', '', '(max-width: 900px) 62vw, 30vw') : LOGO.icon();
-      const who = `<p class="kw-who"><b>${UI.esc(r.name)}</b>${UI.esc(r.via)}${prod(r) ? ' · ' + UI.esc(prod(r)) : ''}</p>`;
-      textEl.innerHTML = r.photoOnly
-        ? `<p class="kw-q">${UI.esc(r.caption)}.</p><p class="kw-en">A photo a customer sent us after unboxing.</p>${who}`
-        : `<p class="kw-q" ${r.lang === 'bn' ? 'lang="bn"' : ''}>${r.lang === 'bn' ? '' : '“'}${UI.esc(r.quote)}${r.lang === 'bn' ? '' : '”'}</p>${r.en ? `<p class="kw-en">${UI.esc(r.en)}</p>` : ''}${who}`;
-      $('#kwCt').textContent = `${pad(a + 1)} / ${pad(N)}`;
-    };
-    let a = 0, t = null, vis = false;
-    const to = (i) => {
-      a = (i + N) % N;
-      if (reduced) { render(R[a]); return; }
-      [imgEl, textEl].forEach((el) => el.classList.add('out'));
-      clearTimeout(kw._t);
-      kw._t = setTimeout(() => { render(R[a]); [imgEl, textEl].forEach((el) => el.classList.remove('out')); }, 420);
-      restart();
-    };
-    render(R[0]);
-    imgEl.addEventListener('click', () => R[a].img && UI.lightbox(R[a].img));
-    kw.next = () => to(a + 1); kw.prev = () => to(a - 1);
-    let sx = null;
-    kw.addEventListener('pointerdown', (e) => { sx = e.clientX; });
-    kw.addEventListener('pointerup', (e) => { if (sx === null) return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 50) (d < 0 ? kw.next : kw.prev)(); });
-    // turns slowly by itself while on screen
-    const restart = () => { clearInterval(t); if (!reduced) t = setInterval(() => vis && !document.hidden && to(a + 1), 7000); };
-    if (hasGsap) ctx.add(() => ScrollTrigger.create({ trigger: kw, start: 'top bottom', end: 'bottom top', onToggle: (s) => (vis = s.isActive) }));
-    restart();
-    later(() => { clearInterval(t); clearTimeout(kw._t); });
+    cs.go = (k) => slideTo(k, k > cur ? 1 : -1);
   }
 
   /* =====================================================
@@ -424,9 +388,7 @@ window.App = (() => {
      ===================================================== */
   function initShop(q) {
     const c = q.get('c') || 'all';
-    const chips = $('#chips');
-    requestAnimationFrame(() => { UI.slide(chips, '.chip', '.chip-bg'); applyFilter(c, true); });
-    const ro = new ResizeObserver(() => UI.slide(chips, '.chip', '.chip-bg')); ro.observe(chips); later(() => ro.disconnect());
+    requestAnimationFrame(() => applyFilter(c, true));
     $('#sort').addEventListener('change', (e) => {
       const grid = $('#shopGrid');
       const st = hasGsap ? Flip.getState($$('.pcard', grid)) : null;
@@ -439,8 +401,7 @@ window.App = (() => {
   }
   function applyFilter(c, instant) {
     const chips = $('#chips'); if (!chips) return;
-    $$('.chip', chips).forEach((b) => b.classList.toggle('on', b.dataset.c === c));
-    UI.slide(chips, '.chip', '.chip-bg');
+    $$('.chip', chips).forEach((b) => { b.classList.toggle('on', b.dataset.c === c); b.setAttribute('aria-selected', b.dataset.c === c); });
     const cat = CATEGORIES.find((x) => x.id === c);
     const grid = $('#shopGrid');
     const cards = $$('.pcard', grid);
@@ -449,9 +410,9 @@ window.App = (() => {
     if (st) Flip.from(st, { duration: 0.75, ease: 'expo.inOut', absolute: true, scale: true, onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, delay: 0.25 }), onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.9, duration: 0.4 }) });
     if (!instant) {
       cards.forEach((el) => { if (el.style.display !== 'none') { el.style.opacity = 1; } });
-      const h = $('.page-head h1'), e = $('.page-head .eyebrow');
-      if (h) h.innerHTML = cat ? `<span class="w"><span class="wi accent">${cat.name}</span></span>` : '<span class="w"><span class="wi">All</span></span> <span class="w"><span class="wi accent">picks</span></span>';
-      if (e) e.textContent = cat ? cat.blurb : 'Shop';
+      const h = $('.page-head h1'), e = $('#shopLead');
+      if (h) h.innerHTML = (cat ? cat.name : 'Shop all').split(' ').map((w) => `<span class="w"><span class="wi">${w}</span></span>`).join(' ');
+      if (e) e.textContent = cat ? cat.blurb + '.' : V.SHOP_LEAD;
       if (hasGsap) gsap.fromTo('.page-head h1 .wi', { yPercent: 115, y: 0 }, { yPercent: 0, y: 0, duration: 1, ease: 'expo.out' });
       history.replaceState(null, '', '#/shop' + (c === 'all' ? '' : '?c=' + c));
       state.path = '/shop';
@@ -688,10 +649,9 @@ window.App = (() => {
           break;
         }
         case 'add-pdp': { const s = App.pdp.get(); addProduct(id, s.variant, s.qty, s.from); break; }
-        case 'cs-next': $('#cs')?.next(); break;
-        case 'cs-prev': $('#cs')?.prev(); break;
-        case 'rv-next': $('#kw')?.next(); break;
-        case 'rv-prev': $('#kw')?.prev(); break;
+        case 'cs-go': $('#cs')?.go(+t.dataset.i); break;
+        case 'spot-v': $$('#spotPick button').forEach((b) => { b.classList.toggle('on', b === t); b.setAttribute('aria-pressed', b === t); }); break;
+        case 'add-spot': addProduct(id, $('#spotPick .on')?.dataset.variant, 1, $('#spot .spot-img img')); break;
         case 'review-any': UI.modal(V.reviewModal()); bindReviewForm($('#rmForm'), null, (pid) => { UI.close(); UI.toast('Thank you, your review is live', { link: ['See it', '#/p/' + pid] }); }); break;
         case 'buy-now': { const s = App.pdp.get(); Store.addToCart(id, s.variant, s.qty); go('#/checkout'); break; }
         case 'wish': {
@@ -744,7 +704,6 @@ window.App = (() => {
     document.addEventListener('submit', (e) => {
       if (e.target.id === 'news') { e.preventDefault(); const i = e.target.querySelector('input'); if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(i.value)) { i.value = ''; UI.toast('You’re on the restock list'); } else { e.target.classList.remove('shake'); void e.target.offsetWidth; e.target.classList.add('shake'); } }
     });
-    addEventListener('resize', () => { const c = $('#chips'); if (c) UI.slide(c, '.chip', '.chip-bg'); }, { passive: true });
   }
 
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();

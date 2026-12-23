@@ -38,19 +38,18 @@ window.UI = (() => {
     `<img class="${cls}" src="assets/img/${name}-sm.webp" srcset="assets/img/${name}-sm.webp 640w, assets/img/${name}.webp 1200w" sizes="${sizes}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />`;
 
   /* Split button: rolling label + arrow block that swaps on hover, fill sweeps up */
-  const btn = (label, { href, cls = '', act = '', attrs = '', type = 'button', icon = 'arrow' } = {}) => {
-    const ic = I[icon] || I.arrow;
-    const inner = `<span class="b-in"><span class="b-l"><span class="b-t">${label}</span></span><span class="b-ar" aria-hidden="true">${ic}${ic}</span><i class="spin"></i></span>`;
+  const btn = (label, { href, cls = '', act = '', attrs = '', type = 'button' } = {}) => {
+    const inner = `<span class="b-in"><span class="b-l"><span class="b-t">${label}</span></span><i class="spin"></i></span>`;
     return href ? `<a class="btn ${cls}" href="${href}" ${attrs}>${inner}</a>` : `<button type="${type}" class="btn ${cls}" ${act ? `data-act="${act}"` : ''} ${attrs}>${inner}</button>`;
   };
   /* Rolling text link (reference: button-01), optional per-char stagger */
-  const roll = (label, { href, cls = '', act = '', arrow = false, stagger = true, attrs = '' } = {}) => {
+  const roll = (label, { href, cls = '', act = '', stagger = true, attrs = '' } = {}) => {
     let txt;
     if (stagger) {
       let i = 0;
       txt = label.split(' ').map((w) => `<span class="rw">${[...w].map((c) => `<span class="rt ch" style="transition-delay:${(i++ * 0.012).toFixed(3)}s">${esc(c)}</span>`).join('')}</span>`).join('<span class="rw"><span class="rt">&nbsp;</span></span>');
     } else txt = `<span class="rw"><span class="rt">${esc(label)}</span></span>`;
-    const body = `<span class="roll ${cls}"><span class="rl">${txt}</span>${arrow ? I.arrow : ''}</span>`;
+    const body = `<span class="roll ${cls}"><span class="rl">${txt}</span></span>`;
     return href ? `<a href="${href}" ${attrs}>${body}</a>` : `<button type="button" ${act ? `data-act="${act}"` : ''} ${attrs}>${body}</button>`;
   };
 
@@ -131,12 +130,11 @@ window.UI = (() => {
   }
   function lightbox(src, alt = '') { modal(`<img src="assets/img/${src}.webp" alt="${esc(alt)}">`, 'lightbox'); }
 
-  /* ---------- sliding indicators (chips / segmented) ---------- */
+  /* ---------- segmented controls: the highlight sits under the chosen option ---------- */
   function slide(container, sel, bgSel) {
     const on = $(sel + '.on', container), bg = $(bgSel, container);
     if (!on || !bg) return;
-    if (bgSel === '.chip-bg') { bg.style.width = on.offsetWidth + 'px'; bg.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`; }
-    else { bg.style.width = on.offsetWidth + 'px'; bg.style.transform = `translateX(${on.offsetLeft - 4}px)`; }
+    bg.style.width = on.offsetWidth + 'px'; bg.style.transform = `translateX(${on.offsetLeft - 4}px)`;
   }
 
   /* split words (or chars) for reveal */

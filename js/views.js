@@ -25,11 +25,15 @@ window.V = (() => {
     </article>`;
   }
 
-  /* ---------- HOME: headline + product slider · ordering · kind words ---------- */
+  /* ---------- HOME ---------- */
   function home() {
-    const slides = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm'].map(Store.byId);
+    const slides = ['tan-jai-inhaler', 'cerave-moisturising-lotion', 'green-herb-yellow-oil', 'gillette-venus-tropical'].map(Store.byId);
+    const best = ['tan-jai-inhaler', 'vs-fragrance-mist', 'vs-white-peach-mango', 'green-seven-sleep-balm'].map(Store.byId);
+    const catImg = { breathe: 'yellow-oil', body: 'cerave', scent: 'wpm-mist', sleep: 'sleep-balm' };
+    const inh = Store.byId('tan-jai-inhaler');
     const s0 = slides[0];
     const { inside, outside } = STORE.delivery;
+    const kind = REVIEWS.filter((r) => !r.photoOnly);
     return `
     <section class="hero" id="top">
       <div class="wrap">
@@ -46,13 +50,56 @@ window.V = (() => {
             </div>
           </div>
           <div class="cs-cap" data-reveal>
-            <div class="cs-row">
-              <a class="cs-name" id="csLink" href="#/p/${s0.id}"><h3 class="cs-line"><span id="csTitle">${esc(s0.short)}</span></h3><span class="cs-line"><span id="csPrice">${money(s0.price)}</span></span></a>
-              <div class="cs-ctrl"><button class="cs-arrow" data-act="cs-prev" aria-label="Previous product">${I.arrowL}</button><span class="num"><span class="cs-line"><span id="csN">01</span></span> / ${pad(slides.length)}</span><button class="cs-arrow" data-act="cs-next" aria-label="Next product">${I.arrow}</button><button class="cs-add" id="csAdd" data-act="add" data-id="${s0.id}">Add ${I.plus}</button></div>
-            </div>
-            <span class="cs-bar"><i id="csBar"></i></span>
+            <a class="cs-name" id="csLink" href="#/p/${s0.id}"><span class="cs-line"><span id="csTitle">${esc(s0.short)}</span></span><span class="cs-line"><span id="csPrice">${money(s0.price)}</span></span></a>
+            <button class="cs-add" id="csAdd" data-act="add" data-id="${s0.id}">Add to bag</button>
           </div>
+          <div class="cs-idx" id="csIdx">${slides.map((p, i) => `<button class="${i ? '' : 'on'}" data-act="cs-go" data-i="${i}" aria-label="${esc(p.short)}">${pad(i + 1)}</button>`).join('')}</div>
         </div>
+      </div>
+    </section>
+
+    <section class="sec h-sec" id="best">
+      <div class="wrap">
+        <div class="m-head"><h2 data-split>Bestsellers</h2>${roll('Shop all', { href: '#/shop', cls: 'under', attrs: 'data-reveal' })}</div>
+        <div class="grid">${best.map((p) => card(p)).join('')}</div>
+      </div>
+    </section>
+
+    <section class="sec h-sec">
+      <div class="wrap">
+        <div class="m-head"><h2 data-split>Shop by category</h2></div>
+        <div class="cat-grid">${CATEGORIES.map((c) => {
+          const n = PRODUCTS.filter((p) => p.cat === c.id).length;
+          return `<a class="cat" href="#/shop?c=${c.id}" data-reveal><span class="cat-img">${img(catImg[c.id] || c.img, '', '', '(max-width: 900px) 50vw, 25vw')}</span><span class="cat-name">${c.name}</span><span class="cat-sub">${esc(c.blurb)} · ${n} ${n > 1 ? 'products' : 'product'}</span></a>`;
+        }).join('')}</div>
+      </div>
+    </section>
+
+    <section class="sec h-sec" id="spot">
+      <div class="wrap spot-grid">
+        <div class="spot-img" data-img>${img('inhaler-lilac', 'Tan Jai inhaler in lilac', '', '(max-width: 900px) 100vw, 50vw')}</div>
+        <div class="spot-copy">
+          <p class="eyebrow" data-reveal>The one everyone asks about</p>
+          <h2 data-split>${esc(inh.short)}</h2>
+          <p class="lead" data-reveal>Eucalyptus from Thailand. One slow breath and a stuffy nose lets go. Small enough for any pocket, and one lasts two to three months.</p>
+          <div class="spot-pick" id="spotPick" data-reveal>${inh.option.values.map((v, i) => `<button class="${i ? '' : 'on'}" data-act="spot-v" data-variant="${esc(v.name)}" aria-pressed="${!i}"><i style="background:${v.hex}"></i>${esc(v.name)}</button>`).join('')}</div>
+          <div class="spot-buy" data-reveal><span class="price">${money(inh.price)}</span>${btn('Add to bag', { act: 'add-spot', attrs: `data-id="${inh.id}"` })}${roll('Details', { href: `#/p/${inh.id}`, cls: 'under' })}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec h-sec" id="reviews">
+      <div class="wrap">
+        <div class="m-head"><h2 data-split>Kind words</h2>${roll('Write a review', { act: 'review-any', cls: 'under', attrs: 'data-reveal' })}</div>
+        <div class="kw-row">${kind.map((r) => {
+          const p = r.product ? Store.byId(r.product) : null;
+          return `<figure class="kw-card" data-reveal>
+            ${r.img ? `<button class="kw-img" data-act="zoom" data-src="${r.img}" aria-label="See the customer photo">${img(r.img, 'Customer photo', '', '(max-width: 640px) 78vw, 25vw')}</button>
+            <blockquote class="kw-q" ${r.lang === 'bn' ? 'lang="bn"' : ''}>${esc(r.quote)}</blockquote>` : `<blockquote class="kw-img kw-txt" ${r.lang === 'bn' ? 'lang="bn"' : ''}>“${esc(r.quote)}”</blockquote>`}
+            ${r.en ? `<p class="kw-en">${esc(r.en)}</p>` : ''}
+            <figcaption><b>${esc(r.name)}</b><span>${esc(r.via)}${p ? ' · ' + esc(p.short) : ''}</span></figcaption>
+          </figure>`;
+        }).join('')}</div>
       </div>
     </section>
 
@@ -63,34 +110,24 @@ window.V = (() => {
           <div class="how-item" data-reveal><span class="num">01</span><h3>Cash on delivery</h3><p>Pay in cash when your order reaches your door, anywhere in Bangladesh.</p></div>
           <div class="how-item" data-reveal><span class="num">02</span><h3>Or pay with bKash</h3><p>Send Money to <b>${esc(STORE.bkash)}</b>, then add your TrxID at checkout.</p></div>
           <div class="how-item" data-reveal><span class="num">03</span><h3>Delivery</h3><p>Inside Dhaka <b>${UI.TK}${inside.fee}</b>, outside Dhaka <b>${UI.TK}${outside.fee}</b>. We call to confirm before we send it.</p></div>
-          <div class="how-item" data-reveal><span class="num">04</span><h3>Rather chat?</h3><p>Send a product name or a screenshot on Messenger and we’ll take it from there.</p>${roll('Message LiXia', { href: STORE.messenger, cls: 'under', arrow: true, attrs: 'target="_blank" rel="noopener"' })}</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="kw" id="reviews">
-      <div class="wrap">
-        <div class="m-head"><h2 data-split>Kind words</h2>
-          <div class="kw-nav" data-reveal><button class="cs-arrow" data-act="rv-prev" aria-label="Previous review">${I.arrowL}</button><span class="num" id="kwCt">01 / ${pad(REVIEWS.length)}</span><button class="cs-arrow" data-act="rv-next" aria-label="Next review">${I.arrow}</button>${roll('Write a review', { act: 'review-any', cls: 'under' })}</div></div>
-        <div class="kw-body" id="kw" data-reveal>
-          <div class="kw-img kw-fade" id="kwImg"></div>
-          <div class="kw-fade" id="kwText"></div>
+          <div class="how-item" data-reveal><span class="num">04</span><h3>Rather chat?</h3><p>Send a product name or a screenshot on Messenger and we’ll take it from there.</p>${roll('Message LiXia', { href: STORE.messenger, cls: 'under', attrs: 'target="_blank" rel="noopener"' })}</div>
         </div>
       </div>
     </section>`;
   }
 
   /* ---------- SHOP ---------- */
+  const SHOP_LEAD = 'Thai wellness, body care and fine fragrance, each one checked by hand in Dhaka.';
   function shop(q) {
     const c = q.get('c') || 'all';
     const cat = CATEGORIES.find((x) => x.id === c);
-    return `<section class="page-head"><div class="wrap">
-        <p class="eyebrow" data-reveal>${cat ? esc(cat.blurb) : 'Shop'}</p>
-        <h1 class="h1" data-split>${cat ? `<span class="accent">${cat.name}</span>` : 'All <span class="accent">picks</span>'}</h1>
+    return `<section class="page-head shop-head"><div class="wrap">
+        <h1 class="h1" data-split>${cat ? esc(cat.name) : 'Shop all'}</h1>
+        <p class="lead" id="shopLead" data-reveal>${cat ? esc(cat.blurb) + '.' : SHOP_LEAD}</p>
       </div></section>
       <section class="wrap">
         <div class="shop-bar" data-reveal>
-          <div class="chips" id="chips"><span class="chip-bg"></span>
+          <div class="chips" id="chips" role="tablist" aria-label="Categories">
             ${[{ id: 'all', name: 'All' }, ...CATEGORIES].map((x) => `<button class="chip ${x.id === c ? 'on' : ''}" data-act="filter" data-c="${x.id}">${x.name}<sup>${x.id === 'all' ? PRODUCTS.length : PRODUCTS.filter((p) => p.cat === x.id).length}</sup></button>`).join('')}
           </div>
           <label class="sort"><span class="sr">Sort</span><select id="sort"><option value="feat">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select>${I.down}</label>
@@ -276,7 +313,7 @@ window.V = (() => {
           <div class="field"><input id="ap" type="password" placeholder=" " autocomplete="${up ? 'new-password' : 'current-password'}"><label for="ap">Password</label><button type="button" class="ibtn eye" data-act="eye" aria-label="Show password">${I.eye}</button><p class="msg">At least 6 characters.</p></div>
           ${btn(up ? 'Create account' : 'Sign in', { type: 'submit', cls: 'full', attrs: 'id="authBtn"' })}
         </form>
-        <div class="guest" data-reveal><span>Just browsing? No account needed to order.</span>${roll('Continue as guest', { href: q.get('next') === 'checkout' ? '#/checkout' : '#/shop', arrow: true })}</div>
+        <div class="guest" data-reveal><span>Just browsing? No account needed to order.</span>${roll('Continue as guest', { href: q.get('next') === 'checkout' ? '#/checkout' : '#/shop' })}</div>
       </div>
     </section>`;
   }
@@ -340,5 +377,5 @@ window.V = (() => {
     </div></footer>`;
   }
 
-  return { card, home, shop, product, reviewCards, bagBody, bagFoot, checkout, order, auth, account, wishlist, notFound, reviewModal, footer };
+  return { card, home, shop, product, reviewCards, bagBody, bagFoot, checkout, order, auth, account, wishlist, notFound, reviewModal, footer, SHOP_LEAD };
 })();
