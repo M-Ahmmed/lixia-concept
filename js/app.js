@@ -9,7 +9,6 @@ window.App = (() => {
   const state = { path: null, first: true, intro: html.classList.contains('pre-on'), introDone: !html.classList.contains('pre-on') };
   let ctx = null;
   let held = null; // tweens built behind the intro, played the moment it lifts
-  const afterIntro = [];
   let cleanups = [];
   const later = (fn) => cleanups.push(fn);
 
@@ -159,7 +158,6 @@ window.App = (() => {
     state.introDone = true;
     (held || []).forEach((t) => t.play());
     held = null;
-    afterIntro.splice(0).forEach((f) => f());
   }
 
   /* =====================================================
@@ -212,7 +210,7 @@ window.App = (() => {
     state.page = page;
 
     // nav state
-    const navKey = page === 'home' ? (r.q.get('s') || 'home') : page;
+    const navKey = page === 'home' ? 'home' : page === 'shop' && r.q.get('c') ? 'c-' + r.q.get('c') : page;
     $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === navKey || (page === 'p' && a.dataset.nav === 'shop')));
     $('#dock').classList.toggle('away', page === 'p' || page === 'checkout');
     document.body.classList.toggle('has-buybar', page === 'p');
@@ -222,9 +220,8 @@ window.App = (() => {
     $('#hdr').classList.remove('hide');
 
     ctx = hasGsap ? gsap.context(() => {}, app) : null;
-    const init = { home: initHome, shop: () => initShop(r.q), p: () => initProduct(Store.byId(seg[1])), checkout: initCheckout, order: initOrder, account: initAccount };
+    const init = { shop: () => initShop(r.q), p: () => initProduct(Store.byId(seg[1])), checkout: initCheckout, order: initOrder, account: initAccount };
     (init[page] || (() => {}))();
-    initFooter();
 
     if (state.introDone) reveal(app);
     if (r.q.get('s')) scrollToSection(r.q.get('s'), false);
@@ -257,7 +254,6 @@ window.App = (() => {
         const st = { trigger: el, start: 'top 90%', once: true };
         if (chars) tw(el, $$('.ci', el), { yPercent: 118, y: 0, rotate: 8, opacity: 0 }, { yPercent: 0, y: 0, rotate: 0, opacity: 1, duration: 1.25, ease: 'expo.out', stagger: 0.024 }, st);
         else tw(el, $$('.wi', el), { yPercent: 115, y: 0, opacity: 0 }, { yPercent: 0, y: 0, opacity: 1, duration: 1.3, ease: 'expo.out', stagger: 0.07 }, st);
-        $$('.scribble path', el).forEach((path, k) => tw(el, path, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', delay: 0.8 + k * 0.25 }, st));
       });
       ScrollTrigger.batch($$('[data-reveal]', root), {
         start: 'top 92%', once: true,
@@ -306,288 +302,6 @@ window.App = (() => {
   /* =====================================================
      HOME
      ===================================================== */
-  function initHome() {
-    initSlider();
-    initStack();
-    initSpot();
-    initFlow();
-    initMarquee();
-    initFly();
-    if (!hasGsap || reduced) return;
-    ctx.add(() => {
-      gsap.fromTo('.night-media img', { yPercent: -10 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.night', start: 'top bottom', end: 'bottom top', scrub: true } });
-    });
-  }
-
-  /* marquee bands — direction and speed follow the scroll */
-  function initMarquee() {
-    const rows = [['#mq1 .mq-track', -1, 2], ['#mq2 .mq-track', 1, 3]].map(([sel, dir, reps]) => ({ el: $(sel), dir, reps, x: 0, w: 0 })).filter((r) => r.el);
-    if (!rows.length || !hasGsap || reduced) return;
-    const measure = () => rows.forEach((r) => { r.w = r.el.scrollWidth / r.reps; });
-    measure();
-    const ro = new ResizeObserver(measure); rows.forEach((r) => ro.observe(r.el));
-    let vis = true, vel = 0, sign = 1;
-    const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }); io.observe($('.mq-wrap'));
-    const tick = (time, dt) => {
-      if (!vis) return;
-      const v = App.lenis ? App.lenis.velocity : 0;
-      vel += (v - vel) * 0.12;
-      if (vel < -0.4) sign = -1; else if (vel > 0.4) sign = 1;
-      const speed = (0.7 + Math.min(Math.abs(vel) * 0.35, 9)) * sign * Math.min(dt, 50) / 16.67;
-      rows.forEach((r) => {
-        r.x += r.dir * speed;
-        if (r.x <= -r.w) r.x += r.w; else if (r.x > 0) r.x -= r.w;
-        r.el.style.transform = `translate3d(${r.x.toFixed(2)}px,0,0)`;
-      });
-    };
-    gsap.ticker.add(tick);
-    later(() => { gsap.ticker.remove(tick); ro.disconnect(); io.disconnect(); });
-  }
-
-  /* hero curtain slider — the outgoing photo is cut into twelve columns that
-     wipe away one after another, revealing the next photo settling beneath */
-  function initSlider() {
-    const cs = $('#cs'); if (!cs) return;
-    const P = cs.dataset.ids.split(',').map(Store.byId), N = P.length, C = 12;
-    const big = innerWidth * Math.min(devicePixelRatio || 1, 2) > 800;
-    const src = (p) => `assets/img/${p.images[0]}${big ? '' : '-sm'}.webp`;
-    P.forEach((p) => { const im = new Image(); im.src = src(p); });
-    const base = $('#csBase'), colsEl = $('#csCols');
-    base.src = src(P[0]);
-    colsEl.innerHTML = Array.from({ length: C }, () => `<div class="cs-col"><img alt="" decoding="async" src="${src(P[0])}"></div>`).join('');
-    const cols = $$('.cs-col', colsEl), cimgs = cols.map((c) => c.firstChild);
-    const layout = () => {
-      const W = cs.clientWidth, H = cs.clientHeight, w = W / C;
-      cols.forEach((c, i) => { c.style.left = (i * w) + 'px'; c.style.width = (w + 1) + 'px'; Object.assign(cimgs[i].style, { width: W + 'px', height: H + 'px', left: (-i * w) + 'px' }); });
-    };
-    layout();
-    const ro = new ResizeObserver(layout); ro.observe(cs); later(() => ro.disconnect());
-    const catOf = (p) => CATEGORIES.find((c) => c.id === p.cat)?.name || '';
-    const rollTo = (el, html, dir) => {
-      if (!hasGsap || reduced) { el.innerHTML = html; return; }
-      gsap.to(el, { yPercent: -110 * dir, duration: 0.32, ease: 'power2.in', overwrite: true, onComplete: () => { el.innerHTML = html; gsap.fromTo(el, { yPercent: 110 * dir }, { yPercent: 0, duration: 0.7, ease: 'expo.out' }); } });
-    };
-    let cur = 0, busy = false;
-    const caption = (k, dir) => {
-      const p = P[k];
-      rollTo($('#csLabel'), UI.esc(catOf(p)), dir);
-      rollTo($('#csN'), String(k + 1).padStart(2, '0'), dir);
-      setTimeout(() => rollTo($('#csTitle'), UI.esc(p.short), dir), 50);
-      setTimeout(() => rollTo($('#csPrice'), UI.money(p.price), dir), 100);
-      $('#csAdd').dataset.id = p.id;
-      $('.hero')?.style.setProperty('--glow', p.tint);
-    };
-    $('.hero')?.style.setProperty('--glow', P[0].tint);
-    function slideTo(k, dir = 1) {
-      if (busy || !hasGsap) return;
-      const next = (k + N) % N; if (next === cur) return;
-      busy = true;
-      base.src = src(P[next]);
-      caption(next, dir);
-      const order = dir > 0 ? cols : [...cols].reverse();
-      gsap.set(cols, { clipPath: 'inset(0% 0% 0% 0%)' });
-      gsap.timeline({ onComplete: () => { cimgs.forEach((im) => { im.src = src(P[next]); }); cur = next; busy = false; requestAnimationFrame(() => gsap.set(cols, { clipPath: 'inset(0% 0% 0% 0%)' })); } })
-        .fromTo(base, { scale: 1.14 }, { scale: 1, duration: 1.6, ease: 'expo.out' }, 0)
-        .to(order, { clipPath: dir > 0 ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)', duration: 0.9, ease: 'power3.inOut', stagger: 0.045 }, 0);
-      restart();
-    }
-    // autoplay with progress
-    let tw = null, vis = true, hover = false;
-    function restart() {
-      tw?.kill();
-      if (!hasGsap || reduced) return;
-      if (!state.introDone) { afterIntro.push(restart); return; }
-      tw = gsap.fromTo('#csBar', { scaleX: 0 }, { scaleX: 1, duration: 5.5, ease: 'none', paused: !vis || hover, delay: 0.6, onComplete: () => slideTo(cur + 1, 1) });
-    }
-    const stage = $('#stage');
-    stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; tw?.pause(); } });
-    stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = false; vis && tw?.play(); } });
-    if (hasGsap) ctx.add(() => ScrollTrigger.create({ trigger: stage, start: 'top bottom', end: 'bottom top', onToggle: (s) => { vis = s.isActive; vis && !hover ? tw?.play() : tw?.pause(); } }));
-    restart(); later(() => tw?.kill());
-    // drag / swipe, click opens the product
-    let sx = 0, sy = 0, dx = 0, down = false, moved = false;
-    cs.addEventListener('pointerdown', (e) => { down = true; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; });
-    cs.addEventListener('pointermove', (e) => { if (!down) return; dx = e.clientX - sx; if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - sy)) moved = true; });
-    const end = () => { if (!down) return; down = false; if (moved && Math.abs(dx) > 50) slideTo(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); };
-    cs.addEventListener('pointerup', end); cs.addEventListener('pointercancel', end);
-    cs.addEventListener('click', () => { if (!moved) go('#/p/' + P[cur].id); });
-    // keyboard while the hero is on screen
-    const key = (e) => {
-      if (!vis || /input|textarea|select/i.test(document.activeElement.tagName) || document.querySelector('.drawer.open, .search.open, .modal.open, .mmenu.open')) return;
-      if (e.key === 'ArrowRight') slideTo(cur + 1, 1); else if (e.key === 'ArrowLeft') slideTo(cur - 1, -1);
-    };
-    document.addEventListener('keydown', key); later(() => document.removeEventListener('keydown', key));
-    cs.next = () => slideTo(cur + 1, 1); cs.prev = () => slideTo(cur - 1, -1);
-  }
-
-  /* rituals — stacking cards: each new card slides up through the frame and
-     covers the last, which shrinks back, tilts and sinks underneath */
-  function initStack() {
-    const pin = $('#ritPin'), stack = $('#stack'); if (!stack) return;
-    const cards = $$('.scard', stack), N = cards.length, count = $$('#stackCount button');
-    const setActive = (k) => count.forEach((b, i) => b.classList.toggle('on', i === k));
-    setActive(0);
-    if (!hasGsap || reduced) { stack.classList.add('flat'); return; }
-    stack.classList.add('stacked'); pin.classList.add('stacked');
-    const sec = $('#rituals');
-    const tints = cards.map((c) => c.style.getPropertyValue('--tint').trim());
-    // each category name becomes a row of letters that rise as its card arrives
-    cards.forEach((c) => {
-      const h = c.querySelector('h3');
-      h.setAttribute('aria-label', h.textContent);
-      h.innerHTML = `<span class="sc-w" aria-hidden="true">${[...h.textContent].map((ch) => `<span class="sc">${UI.esc(ch)}</span>`).join('')}</span>`;
-    });
-    let st = null;
-    ctx.add(() => {
-      sec.style.setProperty('--rit-bg', tints[0]);
-      gsap.set(cards.slice(1), { yPercent: 115 });
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: pin, start: 'top top', end: () => '+=' + Math.round(innerHeight * 0.85 * (N - 1)),
-          pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true,
-          onUpdate: (s) => setActive(Math.min(N - 1, Math.round(s.progress * (N - 1)))),
-        },
-      });
-      cards.forEach((c, i) => {
-        if (!i) return;
-        tl.to(c, { yPercent: 0, ease: 'none', duration: 1 }, i - 1)
-          .to(cards[i - 1], { scale: 0.88, rotate: i % 2 ? -3 : 2.5, yPercent: -5, ease: 'none', duration: 1 }, i - 1)
-          .to(cards[i - 1].querySelector('.scard-shade'), { opacity: 0.3, ease: 'none', duration: 1 }, i - 1)
-          .to(sec, { '--rit-bg': tints[i], ease: 'none', duration: 1 }, i - 1)
-          .fromTo(c.querySelector('.scard-img img'), { scale: 1.28 }, { scale: 1, ease: 'none', duration: 1 }, i - 1)
-          .fromTo(c.querySelectorAll('.sc'), { yPercent: 110 }, { yPercent: 0, ease: 'power3.out', duration: 0.42, stagger: 0.05 }, i - 0.55)
-          .fromTo(c.querySelectorAll('.scard-text > p, .scard-picks, .scard-go'), { y: 28, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out', duration: 0.35, stagger: 0.07 }, i - 0.45);
-      });
-      st = tl.scrollTrigger;
-    });
-    count.forEach((b, i) => b.addEventListener('click', () => {
-      if (!st) return;
-      const y = st.start + (st.end - st.start) * (i / (N - 1)) + 2;
-      App.lenis ? App.lenis.scrollTo(y, { duration: 1.4 }) : scrollTo({ top: y, behavior: 'smooth' });
-    }));
-  }
-
-  /* spotlight — chapters tint the section & swap the sticky image */
-  function initSpot() {
-    const spot = $('#spot'); if (!spot) return;
-    const imgs = $$('#spotMedia img');
-    const show = (k, cap) => { imgs.forEach((im, i) => im.classList.toggle('on', i === +k)); if (cap) $('#spotCap').textContent = cap; };
-    if (hasGsap) ctx.add(() => {
-      $$('.chapter', spot).forEach((ch) => ScrollTrigger.create({
-        trigger: ch, start: 'top 60%', end: 'bottom 40%',
-        onToggle: (s) => { if (s.isActive) { spot.style.setProperty('--tint', ch.dataset.tint); show(ch.dataset.k, ch.dataset.cap); } },
-      }));
-    });
-    const pick = $('#spotPick');
-    pick?.addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      $$('button', pick).forEach((x) => x.classList.toggle('on', x === b));
-      const map = { Mint: [0, '#CFE3D7', 'Mint'], Lilac: [1, '#DDD6EF', 'Lilac'], Rose: [2, '#F0D2DB', 'Rose · customer photo'] }[b.dataset.variant];
-      if (map) { show(map[0], map[2]); spot.style.setProperty('--tint', map[1]); }
-    });
-  }
-
-  /* reviews — cover-flow of real customer photos, synced quotes */
-  function initFlow() {
-    const flow = $('#flow'); if (!flow) return;
-    const items = REVIEWS;
-    const cards = $$('.flow-card', flow);
-    let a = 0, qi = 0;
-    const N = cards.length;
-    const place = () => cards.forEach((c, i) => {
-      let d = i - a; if (d > N / 2) d -= N; if (d < -N / 2) d += N;
-      const ad = Math.abs(d);
-      c.style.transform = `translate(-50%,-50%) translateX(${d * 44}%) translateZ(${-ad * 140}px) rotateY(${-d * 16}deg) scale(${1 - ad * 0.12})`;
-      c.style.opacity = ad > 1 ? 0 : 1 - ad * 0.3;
-      c.style.pointerEvents = ad > 1 ? 'none' : '';
-      c.style.zIndex = 10 - ad;
-      c.style.filter = ad ? 'saturate(.7)' : 'none';
-    });
-    const swap = $('#rvSwap');
-    const quoteHTML = (r) => `<p class="rv-q ${r.lang === 'bn' ? 'bn' : 'en-q'}" ${r.lang === 'bn' ? 'lang="bn"' : ''}>${UI.esc(r.quote)}</p>${r.en ? `<p class="rv-en">“${UI.esc(r.en)}”</p>` : ''}
-      <div class="rv-who"><span class="av">${LOGO.icon()}</span><span><b>${UI.esc(r.name)}</b><span>${UI.esc(r.via)}${r.product ? ' · ' + UI.esc(Store.byId(r.product).short) : ''}</span></span></div>`;
-    const capHTML = (r) => `<p class="rv-q en-q">${UI.esc(r.caption)}.</p><p class="rv-en">A photo a customer sent us after unboxing.</p>
-      <div class="rv-who"><span class="av">${LOGO.icon()}</span><span><b>${UI.esc(r.name)}</b><span>${UI.esc(r.via)} · ${UI.esc(Store.byId(r.product).short)}</span></span></div>`;
-    const setQuote = (r, instant) => {
-      const html = r.photoOnly ? capHTML(r) : quoteHTML(r);
-      $('#rvCt').textContent = String(a + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0');
-      if (instant) { swap.innerHTML = html; return; }
-      swap.classList.add('out');
-      clearTimeout(swap._t);
-      swap._t = setTimeout(() => { swap.innerHTML = html; swap.classList.remove('out'); }, 380);
-    };
-    const toCard = (i, instant) => { a = (i + N) % N; place(); setQuote(items[a], instant); };
-    toCard(0, true);
-    let swiped = false;
-    flow.addEventListener('click', (e) => {
-      if (swiped) { swiped = false; return; }
-      const c = e.target.closest('.flow-card'); if (!c) return;
-      if (+c.dataset.i === a) { items[a].img && UI.lightbox(items[a].img); } else toCard(+c.dataset.i);
-      restart();
-    });
-    flow.next = () => { toCard(a + 1); restart(); };
-    flow.prev = () => { toCard(a - 1); restart(); };
-    // swipe
-    let sx = null;
-    flow.addEventListener('pointerdown', (e) => { sx = e.clientX; swiped = false; });
-    flow.addEventListener('pointerup', (e) => { if (sx === null) return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 50) { swiped = true; d < 0 ? flow.next() : flow.prev(); } });
-    // autoplay while visible
-    let t = null, vis = false;
-    const restart = () => { clearInterval(t); if (!reduced) t = setInterval(() => vis && !document.hidden && toCard(a + 1), 6500); };
-    if (hasGsap) ctx.add(() => ScrollTrigger.create({ trigger: flow, start: 'top bottom', end: 'bottom top', onToggle: (s) => (vis = s.isActive) }));
-    restart();
-    later(() => clearInterval(t));
-  }
-
-  /* Messenger section — photos fly in from deep inside the page toward you,
-     fading around a clear centre; the whole field glides with the cursor */
-  function initFly() {
-    const sec = $('#fly'), field = $('#flyField'); if (!sec || !field) return;
-    const els = $$('.fly-card', field), N = els.length;
-    if (!hasGsap || reduced) { field.classList.add('static'); return; }
-    const cards = els.map((el, i) => ({
-      el, a: (i / N) * Math.PI * 2 + (i % 3) * 0.33, p: (i * 0.618) % 1, z: -1,
-      x: gsap.quickSetter(el, 'x', 'px'), y: gsap.quickSetter(el, 'y', 'px'), s: gsap.quickSetter(el, 'scale'), o: gsap.quickSetter(el, 'opacity'),
-    }));
-    const content = $('.fly-content', sec);
-    let W, H, rx, ry;
-    const size = () => { W = field.clientWidth; H = field.clientHeight; const cw = els[0].offsetWidth * 0.5; rx = Math.min(W * 0.5, content.offsetWidth * 0.5 + cw * 0.8); ry = content.offsetHeight * 0.5 + cw * 1.1; };
-    size();
-    const ro = new ResizeObserver(size); ro.observe(field); ro.observe(content);
-    let vis = false;
-    const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }); io.observe(sec);
-    const period = 15;
-    const tick = (t, dt) => {
-      if (!vis) return;
-      const d = Math.min(dt, 50) / 1000 / period;
-      cards.forEach((c) => {
-        c.p += d;
-        if (c.p >= 1) { c.p -= 1; c.a += 0.8 + Math.random() * 0.7; }
-        const e = c.p * c.p, r = 0.28 + e * 0.95;
-        const x = Math.cos(c.a) * W * 0.47 * r, y = Math.sin(c.a) * H * (W < 700 ? 0.62 : 0.5) * r;
-        c.x(x); c.y(y);
-        c.s(0.32 + e * 1.05);
-        // keep a clear oval in the middle for the words: cards only show once they leave it
-        const dz = Math.hypot(x / rx, y / ry), zone = Math.min(1, Math.max(0, (dz - 0.9) / 0.35));
-        c.o(zone * (c.p > 0.8 ? Math.max(0, (1 - c.p) / 0.2) : 1));
-        const z = Math.round(c.p * 100); if (z !== c.z) { c.z = z; c.el.style.zIndex = z; }
-      });
-    };
-    gsap.ticker.add(tick);
-    if (UI.fine) {
-      const xt = gsap.quickTo(field, 'x', { duration: 1.4, ease: 'power3' }), yt = gsap.quickTo(field, 'y', { duration: 1.4, ease: 'power3' });
-      sec.addEventListener('pointermove', (e) => { const r = sec.getBoundingClientRect(); xt((e.clientX - r.left - r.width / 2) * -0.045); yt((e.clientY - r.top - r.height / 2) * -0.045); });
-      sec.addEventListener('pointerleave', () => { xt(0); yt(0); });
-    }
-    later(() => { gsap.ticker.remove(tick); ro.disconnect(); io.disconnect(); });
-  }
-
-  function initFooter() {
-    const w = $('#footWord');
-    if (!w || !hasGsap || reduced) return;
-    ctx.add(() => gsap.fromTo(w, { yPercent: 35, opacity: 0.2 }, { yPercent: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'bottom bottom', scrub: true } }));
-  }
-
   /* =====================================================
      SHOP — filters with FLIP
      ===================================================== */
@@ -856,7 +570,6 @@ window.App = (() => {
           addProduct(id, null, 1, card?.querySelector('img') || t);
           break;
         }
-        case 'add-spot': addProduct(id, $('#spotPick .on')?.dataset.variant, 1, $('#spotMedia img.on')); break;
         case 'add-pdp': { const s = App.pdp.get(); addProduct(id, s.variant, s.qty, s.from); break; }
         case 'buy-now': { const s = App.pdp.get(); Store.addToCart(id, s.variant, s.qty); go('#/checkout'); break; }
         case 'wish': {
@@ -879,11 +592,6 @@ window.App = (() => {
           else Store.setQty(key, 0);
           break;
         }
-        case 'cs-next': $('#cs')?.next(); break;
-        case 'cs-prev': $('#cs')?.prev(); break;
-        case 'rv-next': $('#flow')?.next(); break;
-        case 'rv-prev': $('#flow')?.prev(); break;
-        case 'review-any': UI.modal(V.reviewModal()); bindReviewForm($('#rmForm'), null, (pid) => { UI.close(); UI.toast('Thank you, your review is live', { link: ['See it', '#/p/' + pid] }); }); break;
         case 'filter': applyFilter(t.dataset.c); break;
         case 'gal': App.pdp.gal(+t.dataset.i); break;
         case 'opt': App.pdp.opt(t.dataset.v); break;
